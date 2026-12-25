@@ -1,0 +1,436 @@
+/* ---------- Biến ---------- */
+:root {
+  --scale: 1;
+  --night: #0A1024;
+  --text: #F2F6FF;
+  --muted: #B4C3E6;
+  --line: #45619A;
+  --gold: #E9BC5B;
+  --gold-light: #FFE18A;
+  --gold-pick: #FFD25E;
+  --sky-line: #A9D4FF;
+  --blue: #2C5CA3;
+  --panel: linear-gradient(180deg, #1B2752 0%, #111A3A 100%);
+  --font-display: 'Baloo 2', sans-serif;
+  --font-body: 'Be Vietnam Pro', sans-serif;
+}
+
+.tier-common { --tier: #C3CEDF; --tier-deep: #4A5877; }
+.tier-rare { --tier: #7CC7FF; --tier-deep: #1F5B96; }
+.tier-epic { --tier: #DDA8FF; --tier-deep: #6A37A0; }
+.tier-legendary { --tier: #FFC965; --tier-deep: #94601A; }
+.tier-legacy { --tier: #FF9C95; --tier-deep: #96303B; }
+
+/* ---------- Khung ---------- */
+html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden; }
+
+.screen {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 390px;
+  height: 844px;
+  box-sizing: border-box;
+  overflow: hidden;
+  transform: translate(-50%, -50%) scale(var(--scale));
+  background: linear-gradient(180deg, #16224C 0%, var(--night) 46%);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 20px;
+}
+.screen--dao, .screen--leo-thap, .screen--mo-trung { background: var(--night); }
+.screen--lai-pet { background: radial-gradient(circle at 50% 24%, #33417F 0%, var(--night) 70%); }
+
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 700; }
+a { color: #FFFFFF; text-decoration: none; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 2px; }
+
+/* ---------- Dùng chung ---------- */
+.muted { color: var(--muted); }
+.strong { font-weight: 700; }
+.tier-text { color: var(--tier); }
+
+.backdrop { position: absolute; left: 0; top: 0; width: 390px; height: 844px; }
+.shadow { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(20,10,30,0.6), rgba(20,10,30,0)); }
+.stage { background: radial-gradient(circle at 50% 42%, var(--tier-deep) 0%, #111A3A 74%); }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(3,6,20,0.45), inset 0 1px 0 rgba(190,215,255,0.25);
+}
+
+.stack { padding: 0 16px; display: flex; flex-direction: column; gap: 12px; }
+.stack--market { gap: 10px; }
+.stack--album { gap: 6px; }
+
+.row { display: flex; justify-content: space-between; gap: 12px; }
+.row > :first-child { color: var(--muted); }
+.row > :last-child { font-weight: 700; }
+
+.btn-gold, .btn-blue, .btn-teal { font-family: var(--font-display); font-weight: 700; }
+a.btn-gold, a.btn-blue, .btn-teal { display: flex; align-items: center; justify-content: center; }
+.btn-gold {
+  min-height: 50px;
+  border: 1px solid #FFF0B8;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--gold-light) 0%, #F0A336 100%);
+  color: #3B1C05;
+  font-size: 18px;
+  box-shadow: 0 4px 0 #9A5512, 0 10px 18px rgba(3,6,20,0.45);
+}
+.btn-blue {
+  min-height: 48px;
+  border: 1px solid var(--sky-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #3E7FC4 0%, #234C8C 100%);
+  color: #FFFFFF;
+  font-size: 16px;
+}
+.btn-teal {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #245E7E 0%, #123349 100%);
+  color: #FFFFFF;
+  font-size: 16px;
+  box-shadow: 0 5px 12px rgba(3,6,20,0.5), inset 0 0 0 1px #0B2233;
+}
+.btn-teal--small { padding: 0 12px; font-size: 15px; }
+
+.header { display: flex; justify-content: space-between; align-items: center; padding: 18px 16px 12px; }
+.header h1, .review-header h1 { font-size: 27px; line-height: 34px; }
+.screen--lai-pet .header, .screen--vi .header { padding-bottom: 10px; }
+.screen--suu-tap .header { padding-bottom: 8px; }
+
+.balance {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px 0 6px;
+  border: 1px solid var(--gold);
+  border-radius: 18px;
+  background: rgba(10,16,36,0.78);
+  font-weight: 700;
+  font-size: 15px;
+}
+.balance img { width: 26px; height: 26px; }
+
+.nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 78px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #18234A 0%, var(--night) 100%);
+  border-top: 1px solid var(--line);
+  border-radius: 16px 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #D5DFF7;
+  font: 600 12px/16px var(--font-body);
+}
+.nav a[aria-current] { color: var(--gold-light); background: radial-gradient(circle at 50% 35%, #2F5E96 0%, rgba(47,94,150,0) 68%); }
+.nav img { width: 40px; height: 40px; }
+
+/* ---------- Thẻ anh hùng / pet ---------- */
+.card { overflow: hidden; }
+.card__art { position: relative; display: flex; align-items: flex-end; justify-content: center; }
+.card__art.stage { background: radial-gradient(circle at 50% 42%, var(--tier-deep) 0%, #111A3A 72%); }
+.card__name { font-family: var(--font-display); font-weight: 700; }
+.card__note { font-size: 11px; line-height: 15px; color: var(--muted); }
+.tier-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 0 8px;
+  border-radius: 5px;
+  background: var(--tier-deep);
+  color: #FFFFFF;
+  font: 600 11px/18px var(--font-body);
+}
+
+.card--shop { width: 122px; flex: none; display: flex; flex-direction: column; }
+.card--shop .card__art { height: 96px; }
+.card--shop .card__body { padding: 5px 8px 8px; display: flex; flex-direction: column; gap: 2px; }
+.card--shop .card__name { font-size: 16px; line-height: 20px; }
+.card--shop.card--pet img { width: 82px; height: 75px; }
+.card--shop.card--hero img { width: 70px; height: 80px; }
+
+.card--album { border-color: var(--tier); text-align: center; }
+.card--album .card__art { height: 94px; }
+.card--album .card__body { padding: 3px 4px 6px; }
+.card--album .card__name { font-size: 15px; line-height: 19px; }
+.card--album .tier-badge { left: 5px; top: 5px; }
+.card--album.card--pet img { width: 76px; height: 70px; }
+.card--album.card--hero img { width: 64px; height: 73px; }
+.card--album.is-locked { border-color: var(--line); }
+.card--album.is-locked .card__art { background: #223066; }
+.card--album.is-locked img { filter: brightness(0) opacity(0.55); }
+
+/* ---------- 1. Đảo ---------- */
+.island-header { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 18px 16px 0; }
+.player { display: flex; align-items: center; gap: 10px; }
+.player__avatar {
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--gold);
+  border-radius: 26px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #6A37A0 0%, #111A3A 72%);
+}
+.player__avatar img { width: 80px; height: 91px; margin: -2px 0 0 -16px; max-width: none; }
+.player h1 { font-size: 22px; line-height: 26px; text-shadow: 0 2px 4px #14204A; }
+.player__level { font-size: 13px; line-height: 18px; font-weight: 600; text-shadow: 0 1px 3px #14204A; }
+
+.island-hero-shadow { left: 118px; top: 556px; width: 154px; height: 31px; }
+.island-hero { position: absolute; left: 104px; top: 370px; width: 180px; height: 205px; }
+.island-pet-shadow { left: 252px; top: 570px; width: 84px; height: 17px; }
+.island-pet { position: absolute; left: 252px; top: 502px; width: 88px; height: 81px; }
+.island-tower { position: absolute; right: 84px; top: 300px; }
+.island-breed { position: absolute; left: 16px; top: 262px; }
+
+.harvest {
+  position: absolute;
+  left: 14px;
+  top: 440px;
+  width: 92px;
+  box-sizing: border-box;
+  padding: 8px 4px;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  background: rgba(10,16,36,0.82);
+  color: #FFFFFF;
+  font: 600 12px/16px var(--font-body);
+  text-align: center;
+}
+.harvest span { display: block; font-family: var(--font-display); font-weight: 700; font-size: 16px; line-height: 22px; white-space: nowrap; color: var(--gold-light); }
+.harvest--empty { border: 0; color: var(--text); }
+
+.goals { position: absolute; left: 14px; right: 14px; bottom: 90px; display: flex; flex-direction: column; gap: 8px; }
+.goal { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; }
+.goal > img { width: 46px; height: 46px; object-fit: contain; }
+.goal__info { flex: 1; min-width: 0; }
+.goal__bar { height: 8px; margin: 5px 0 3px; border-radius: 4px; background: #070C1E; overflow: hidden; }
+.goal__bar div { height: 100%; background: linear-gradient(90deg, #F0A336, var(--gold-light)); }
+.goal__note { font-size: 12px; line-height: 16px; color: var(--muted); }
+
+/* ---------- 2. Tháp Mây ---------- */
+.tower-header { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 0; }
+.tower-header h1 { font-size: 26px; line-height: 32px; text-shadow: 0 2px 6px #1A0D3A; }
+.tower-header__foe { font-weight: 600; text-shadow: 0 1px 4px #1A0D3A; }
+
+.hp { position: absolute; left: 16px; right: 16px; top: 84px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.hp__label { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; }
+.hp__track { height: 12px; border: 1px solid var(--night); border-radius: 7px; background: var(--night); overflow: hidden; }
+.hp__track div { height: 100%; }
+.hp__hero { background: linear-gradient(90deg, #2FA866, #9BF0A8); }
+.hp__foe { background: linear-gradient(90deg, #D8333F, #FF9C6B); }
+
+.boon-tags { position: absolute; left: 16px; right: 16px; top: 134px; display: flex; flex-wrap: wrap; gap: 6px; }
+.boon-tags span { padding: 2px 10px; border: 1px solid var(--gold); border-radius: 12px; background: rgba(10,16,36,0.8); font-weight: 600; font-size: 12px; }
+
+.tower-hero-shadow { left: 22px; top: 612px; width: 130px; height: 26px; }
+.tower-foe-shadow { left: 222px; top: 612px; width: 140px; height: 28px; }
+.tower-hero { position: absolute; top: 446px; width: 158px; height: 180px; }
+.tower-pet { position: absolute; left: 4px; top: 566px; width: 72px; height: 66px; }
+.tower-foe { position: absolute; top: 446px; width: 164px; height: 180px; object-fit: contain; object-position: 50% 100%; }
+
+.hit { position: absolute; top: 396px; width: 130px; text-align: center; font-family: var(--font-display); font-weight: 700; line-height: 36px; text-shadow: 0 2px 4px #2A0E3A; }
+.hit--foe { left: 236px; font-size: 30px; color: var(--gold-light); }
+.hit--hero { left: 30px; font-size: 28px; color: #FF9C95; }
+
+.fight { position: absolute; left: 16px; right: 16px; bottom: 28px; display: flex; flex-direction: column; gap: 10px; }
+.fight__hint { min-height: 24px; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 19px; }
+.fight__hint.is-alert { color: #FFB3A8; }
+.fight__buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fight__guard { min-height: 72px; font-size: 21px; }
+.fight__guard.is-alert { box-shadow: 0 0 0 3px var(--gold-light), 0 0 24px var(--gold-light); }
+.fight__ult { min-height: 72px; font-size: 20px; }
+.fight__ult.is-charging { opacity: 0.55; }
+
+.pick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 18px 16px 24px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, rgba(16,24,58,0.94), var(--night));
+  border-top: 2px solid var(--gold);
+  border-radius: 22px 22px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pick h2 { font-size: 22px; line-height: 28px; text-align: center; }
+.boon { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: #FFFFFF; font: 500 13px/18px var(--font-body); text-align: left; }
+.boon__bar { flex: none; width: 12px; height: 44px; border-radius: 6px; }
+.boon__text { flex: 1; }
+.boon__text span { display: block; }
+.boon__name { font-family: var(--font-display); font-weight: 700; font-size: 18px; line-height: 23px; }
+.boon__desc { color: var(--muted); }
+.boon__combo { font-weight: 700; color: var(--gold-light); }
+
+.rest { position: absolute; left: 16px; right: 16px; bottom: 28px; border: 2px solid var(--gold); padding: 18px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.rest h2 { font-size: 24px; line-height: 30px; }
+
+/* ---------- 3. Cửa hàng ---------- */
+.egg-offer { margin: 0 16px; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.egg-offer__top { display: flex; align-items: center; gap: 12px; }
+.egg-offer__art { width: 84px; height: 88px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #6A53C8 0%, #1B2752 72%); }
+.egg-offer__art img { width: 64px; height: 80px; }
+.egg-offer__text { flex: 1; font-size: 13px; line-height: 18px; color: var(--muted); }
+.egg-offer__text h2 { font-size: 20px; line-height: 25px; color: var(--text); }
+
+.odds { display: flex; padding: 6px 2px; border-radius: 10px; background: var(--night); }
+.odds > div { flex: 1; text-align: center; }
+.odds__rate { font-family: var(--font-display); font-weight: 700; font-size: 16px; line-height: 20px; }
+.odds__tier { font-size: 11px; line-height: 14px; font-weight: 600; color: var(--tier); }
+
+.shop-title { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 16px 5px; }
+.shop-title h2, .shop-title--heroes { font-size: 19px; line-height: 24px; }
+.shop-title span { font-size: 12px; font-weight: 600; color: #8FE3B0; }
+.shop-title--heroes { display: block; padding-top: 6px; }
+
+/* Ẩn thanh cuộn vì trên Windows nó chiếm 15px và đẩy nút giá xuống dưới thanh điều hướng. */
+.shelf { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 0 16px 4px; }
+.shelf::-webkit-scrollbar { display: none; }
+.buy { min-height: 44px; border: 1px solid var(--sky-line); border-radius: 10px; background: var(--blue); color: #FFFFFF; font: 700 14px var(--font-body); }
+.buy.is-own { background: #1F7A4C; }
+.buy.is-low { background: #8A2F3A; }
+
+/* ---------- 4. Mở trứng ---------- */
+.egg-header { position: relative; display: flex; justify-content: flex-end; padding: 16px 16px 0; }
+.egg-prompt { position: absolute; left: 20px; right: 20px; top: 110px; text-align: center; }
+.egg-prompt h1 { display: inline-block; padding: 4px 22px; border-radius: 26px; background: rgba(18,12,52,0.72); font-size: 30px; line-height: 40px; }
+.egg-halo { position: absolute; left: 25px; top: 250px; width: 340px; height: 340px; background: radial-gradient(circle, rgba(255,225,138,var(--glow)) 0%, rgba(255,160,90,0) 66%); }
+.egg { position: absolute; left: 83px; top: 300px; padding: 0; border: 0; background: none; }
+.egg img { display: block; width: 224px; height: 280px; }
+.egg-foot { position: absolute; left: 20px; right: 20px; bottom: 60px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.egg-dots { display: flex; gap: 10px; }
+.egg-dots div { width: 50px; height: 10px; border-radius: 5px; background: #3A3F6E; }
+.egg-dots .is-on { background: var(--gold-pick); }
+.egg-skip { padding: 0 20px; }
+
+.reveal-glow { position: absolute; left: -15px; top: 220px; width: 420px; height: 420px; background: radial-gradient(circle, var(--tier) 0%, var(--tier-deep) 34%, rgba(10,16,36,0) 70%); }
+.reveal-title { position: absolute; left: 20px; right: 20px; top: 92px; padding: 10px 0 8px; border-radius: 20px; background: rgba(18,12,52,0.72); text-align: center; }
+.reveal-title div { font-weight: 700; font-size: 17px; line-height: 24px; color: var(--tier); }
+.reveal-title h1 { font-size: 38px; line-height: 46px; text-shadow: 0 3px 10px #1A0D3A; }
+.reveal-pet { position: absolute; left: 65px; top: 330px; width: 260px; height: 238px; }
+.reveal-foot { position: absolute; left: 16px; right: 16px; bottom: 24px; display: flex; flex-direction: column; gap: 14px; }
+.reveal-info { padding: 10px 14px; }
+
+/* ---------- 5. Lai pet ---------- */
+.parents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.parent { border: 2px solid var(--gold); border-radius: 16px; padding: 10px 6px; color: #FFFFFF; font: 600 13px/18px var(--font-body); }
+.parent img { width: 128px; height: 116px; }
+.parent span { display: block; }
+.parent__name { font-family: var(--font-display); font-weight: 700; font-size: 18px; line-height: 23px; }
+.parent__hint { margin-top: 4px; color: var(--muted); }
+
+.kid { padding: 12px 14px; display: flex; align-items: center; gap: 14px; }
+.kid__art { flex: none; width: 118px; height: 118px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.kid__art img { width: 104px; height: 95px; }
+.kid__name { font-family: var(--font-display); font-weight: 700; font-size: 21px; line-height: 27px; }
+.kid__trait { margin-top: 4px; }
+.breed-info { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- 6. Chợ P2P ---------- */
+.market-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--night); }
+.tabs button { min-height: 44px; border: 0; border-radius: 9px; padding: 0; white-space: nowrap; background: var(--night); color: #FFFFFF; font: 700 14px var(--font-body); }
+.tabs [aria-pressed="true"] { background: var(--blue); }
+
+.listings { display: flex; flex-direction: column; gap: 10px; }
+.listing { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border: 2px solid var(--line); border-radius: 14px; background: #16214A; color: #FFFFFF; font: 500 13px/18px var(--font-body); text-align: left; }
+.listing[aria-pressed="true"] { border-color: var(--gold-pick); }
+.listing__art { flex: none; width: 88px; height: 88px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.listing__art img { width: 80px; height: 80px; object-fit: contain; }
+.listing__text { flex: 1; min-width: 0; }
+.listing__text span { display: block; }
+.listing__name { font-family: var(--font-display); font-weight: 700; font-size: 18px; line-height: 23px; }
+.listing__seller { font-size: 12px; color: var(--muted); }
+.listing__price { display: flex; align-items: center; gap: 5px; font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--gold-light); }
+.listing__price img { width: 22px; height: 22px; }
+
+.sell { padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sell__art { width: 150px; height: 150px; object-fit: contain; }
+.sell__name { font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 24px; }
+.sell__price { display: flex; align-items: center; gap: 14px; }
+.sell__price div { min-width: 116px; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 27px; line-height: 34px; }
+.sell__price button { width: 50px; height: 48px; border: 1px solid var(--sky-line); border-radius: 12px; background: var(--blue); color: #FFFFFF; font: 700 22px var(--font-body); }
+
+.checkout {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 78px;
+  padding: 14px 16px 18px;
+  background: var(--panel);
+  border-top: 2px solid var(--gold);
+  border-radius: 20px 20px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+}
+.checkout__total { padding-top: 6px; border-top: 1px solid var(--line); font-size: 18px; }
+.checkout .btn-gold { margin-top: 6px; }
+
+/* ---------- 7. Sưu tập ---------- */
+.album { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.album-count { font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--gold-light); }
+.stack--album h2, .risk h2, .review-done h2 { font-size: 18px; line-height: 23px; }
+.stack--album .album-pets { margin-top: 2px; }
+
+/* ---------- 8. Ví ---------- */
+.rate { font-weight: 600; color: var(--muted); }
+.wallet { border: 2px solid var(--gold); padding: 14px 16px; display: flex; align-items: center; gap: 14px; background: radial-gradient(circle at 12% 50%, #5A4A9C 0%, #16214A 62%); color: #D5DFF7; }
+.wallet img { width: 72px; height: 72px; }
+.wallet__amount { font-family: var(--font-display); font-weight: 700; font-size: 36px; line-height: 42px; color: var(--text); }
+.wallet__locked { font-size: 13px; }
+
+.withdraw, .steps { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.withdraw h2 { font-size: 19px; line-height: 24px; }
+.withdraw__total { font-size: 19px; }
+.amounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.amounts button { min-height: 48px; border: 2px solid var(--line); border-radius: 12px; background: var(--night); color: #FFFFFF; font: 700 15px var(--font-body); }
+.amounts [aria-pressed="true"] { border-color: var(--gold-pick); }
+
+.step { display: flex; gap: 12px; }
+.step__dot { flex: none; width: 28px; height: 28px; border: 1px solid var(--gold); border-radius: 15px; background: var(--night); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.step__dot.is-done { background: #1F7A4C; }
+.step__note { font-size: 13px; line-height: 18px; color: var(--muted); }
+
+/* ---------- 9. Duyệt rút ---------- */
+.review-header { padding: 18px 16px 10px; }
+.order { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.order__top { display: flex; justify-content: space-between; align-items: center; }
+.order__amount { font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 50px; color: var(--gold-light); }
+.status { padding: 2px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; }
+.status--waiting { background: #8A5A12; }
+.status--sending { background: #234C8C; }
+.status--done { background: #1F7A4C; }
+.status--rejected { background: #8A2F3A; }
+.risk { padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+
+.btn-reject { min-height: 48px; border: 1px solid #FF9C95; border-radius: 12px; background: #3A1626; color: #FFD0CB; font: 700 15px var(--font-body); }
+.txid { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.txid label { font-weight: 700; }
+.txid input { min-height: 46px; padding: 0 12px; border: 1px solid var(--sky-line); border-radius: 12px; background: var(--night); color: #FFFFFF; font: 500 15px var(--font-body); }
+.txid__error { min-height: 20px; color: #FFB3A8; font-weight: 600; }
+.review-done { border-color: #8FE3B0; padding: 14px; display: flex; flex-direction: column; gap: 8px; }

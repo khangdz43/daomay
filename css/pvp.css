@@ -1,0 +1,102 @@
+/* Đấu P2P và Xếp hạng. Nạp sau game.css. */
+.screen--dau-truong { background: radial-gradient(circle at 50% 30%, #5A1F4E 0%, var(--night) 66%); }
+.screen--bxh { background: radial-gradient(circle at 50% 0%, #6A4A18 0%, var(--night) 56%); }
+
+.island-arena { position: absolute; left: 14px; top: 372px; padding: 0 12px; font-size: 15px; background: linear-gradient(180deg, #A8324A, #5A1630); }
+.island-board { position: absolute; right: 14px; top: 372px; padding: 0 12px; font-size: 15px; }
+
+/* ---------- Sảnh ---------- */
+.arena-lobby { gap: 10px; }
+.rank-card { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 14px; border-color: var(--gold); }
+.rank-card__icon { flex: none; font-size: 40px; line-height: 48px; }
+.rank-card__name { font: 800 21px/26px var(--font-display); color: var(--gold-light); }
+.rank-card__name small { font-size: 14px; color: var(--text); }
+.arena-stage { height: 190px; }
+.arena-stage .team__hero { width: 158px; height: 180px; left: 84px; }
+.pvp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; text-align: center; font-size: 11px; line-height: 15px; color: var(--muted); }
+.pvp-stats div { padding: 6px 2px; border-radius: 10px; background: rgba(10,16,36,0.7); }
+.pvp-stats span { display: block; font-size: 17px; line-height: 21px; }
+.pvp-stats b { display: block; font-size: 13px; line-height: 18px; color: #fff; }
+.arena-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.arena-note { padding: 10px 14px; border-color: #FF8E7A; }
+
+.searching { position: absolute; left: 24px; right: 24px; top: 200px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.searching h2 { font-size: 26px; line-height: 34px; margin-top: 16px; }
+.searching .btn-blue { width: 220px; margin-top: 12px; }
+.searching__n { font: 800 34px/42px var(--font-display); color: var(--gold-light); }
+.radar { position: relative; width: 190px; height: 190px; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--gold); background: radial-gradient(circle, #7A2B58, #1A1030); }
+.radar::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(255,225,138,0.6), transparent 28%); animation: spin 1.6s linear infinite; }
+.radar img { position: relative; width: 120px; height: 137px; }
+
+/* ---------- Trận đấu ---------- */
+.fight2 { position: absolute; left: 24px; right: 24px; bottom: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.act.is-cooling { filter: grayscale(0.7) brightness(0.7); }
+.stats--3 { grid-template-columns: repeat(3, 1fr); }
+
+/* ---------- Xếp hạng ---------- */
+.tabs--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.board { height: 588px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: none; }
+.board::-webkit-scrollbar { display: none; }
+.board__row { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 6px; border: 1px solid var(--line); border-radius: 14px; background: #16214A; }
+.board__row.is-me { border: 2px solid var(--gold-pick); background: #33305A; }
+.board__no { flex: none; width: 34px; text-align: center; font: 800 20px/26px var(--font-display); }
+.board__art { flex: none; width: 48px; height: 48px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
+.board__art img { width: 44px; height: 46px; object-fit: contain; }
+.board__text { flex: 1; min-width: 0; }
+.board__text b, .board__text span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board__text b { font-size: 15px; }
+.board__text span { font-size: 12px; line-height: 17px; }
+.board__score { text-align: right; font-size: 11px; line-height: 14px; color: var(--muted); }
+.board__score b { display: block; font: 800 19px/23px var(--font-display); color: var(--gold-light); }
+.board__empty { padding: 20px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+
+/* ---------- Chỉ số trên thẻ, cấp và sao ---------- */
+.scroll { position: absolute; left: 0; right: 0; top: 68px; bottom: 78px; overflow-y: auto; scrollbar-width: none; padding-bottom: 14px; box-sizing: border-box; }
+.scroll::-webkit-scrollbar { display: none; }
+.scroll--full { bottom: 0; }
+.buffs { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 4px; font: 600 11px/16px var(--font-body); color: #D9F2DF; }
+.buffs i { font-style: normal; white-space: nowrap; }
+.buffs.is-next { color: #9BF0A8; }
+.lv, .stars { font: 700 13px/16px var(--font-body); color: var(--gold-light); white-space: nowrap; }
+.stars i { font-style: normal; color: #4A5684; }
+.exp--wide { width: 100%; }
+.island-stats { position: absolute; left: 16px; top: 78px; display: flex; gap: 5px; pointer-events: none; }
+.island-stats i { padding: 2px 6px; border-radius: 9px; background: rgba(10,16,36,0.78); font: 700 11px/17px var(--font-body); white-space: nowrap; }
+
+.pick-row .buffs, .shelf--pick .buffs { grid-template-columns: 1fr; padding: 2px 0 0 4px; text-align: left; line-height: 15px; }
+.pick-row .buffs { font-size: 10.5px; }
+.pick-row .stars, .shelf--pick .stars { font-size: 11px; }
+.pick-card > span:not(.buffs) { display: block; }
+.pick-card.is-locked .buffs { opacity: 0.55; }
+.shelf--pick { margin: 0 -16px; }
+.shelf--pick .pick-card { flex: none; width: 82px; }
+.star-up { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-color: var(--gold); }
+.star-up .buffs { grid-template-columns: repeat(4, auto); justify-content: start; gap: 8px; }
+.star-up .btn-gold small { display: block; font-size: 12px; line-height: 14px; }
+.star-note { text-align: center; }
+
+.screen--cua-hang .card--shop { width: 128px; }
+.card--album .buffs { justify-items: start; padding: 3px 2px 0; font-size: 10.5px; }
+.buy:disabled { opacity: 0.85; }
+.buy.is-sure { background: #C9822E; border-color: #FFF0B8; }
+
+/* ---------- Chợ ---------- */
+.stack--market .listing { gap: 9px; padding: 8px 10px 8px 8px; }
+.stack--market .listing__art { width: 74px; height: 82px; }
+.stack--market .listing__art img { width: 68px; height: 72px; }
+.listing.is-mine { border-color: var(--gold); }
+.listing .buffs { display: grid; }
+.listing .buffs i { display: block; }
+.listing__name .lv, .listing__name .stars { font-size: 12px; }
+.listing__side { flex: none; width: 96px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.listing__side .buy { width: 100%; min-height: 40px; font-size: 13px; padding: 0; }
+.listing__side .buy:disabled { background: #34406E; border-color: var(--line); }
+.listing__side .listing__price { font-size: 18px; }
+.arena-note.is-good { border-color: #6FE3A8; }
+.market-log { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 18px; }
+.price-input { width: 130px; box-sizing: border-box; height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--night); color: var(--gold-light); text-align: center; font: 800 26px var(--font-display); }
+.sell__rows { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+
+/* Tự nghỉ khi không thao tác */
+.nap { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: #0a1024; }
+.nap .panel { position: static; max-width: 340px; text-align: center; }

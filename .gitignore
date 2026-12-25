@@ -1,0 +1,18 @@
+# Dữ liệu người chơi (tài khoản, Hub, sổ cái): không đưa lên GitHub
+du-lieu/
+nguoi-choi*.json
+so-cai*.jsonl
+
+# Bí mật và cấu hình riêng của máy
+.env
+.env.*
+*.pem
+*.key
+
+# Linh tinh
+node_modules/
+*.log
+.claude/
+Thumbs.db
+desktop.ini
+.DS_Store
