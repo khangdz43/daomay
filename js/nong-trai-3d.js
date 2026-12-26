@@ -57,7 +57,7 @@
     function places() {
       if (!own || !Array.isArray(farm.hens)) return [];
       const now = Date.now() + skew, out = farm.plots.map((x, i) => { const [a, c] = bed(i), ripe = x && now >= x.done; return ['dat-' + i, a, c, 1.35, 0.95, !x ? '🌱 Đất trống' : ripe ? `${DM.CROPS[x.c].icon} Chín rồi` : `${DM.CROPS[x.c].icon} Còn ${short(x.done - now)}`, ripe ? 'is-ready' : '']; });
-      if (farm.cost.plot) { const [a, c] = bed(farm.plots.length); out.push(['dat-' + farm.plots.length, a, c, 1.35, 0.95, '➕ Ô đất mới', 'is-buy']); }
+      if (farm.cost.plot) { const [a, c] = bed(farm.plots.length); out.push(['dat-' + farm.plots.length, a, c, 1.6, 2.75, `<b>➕ Mở ô đất</b>${farm.cost.plot} xu`, 'is-buy is-big']); }
       farm.hens.forEach((h, i) => { const q = hens.list[i]; if (q && (h.warn || !h.next)) out.push(['ga-' + h.u, q.x, q.z, 1.25, 1.35, h.next ? '🌽 Gà đói' : '🌽 Gà chờ ăn', 'is-warn']); });
       const eggs = farm.hens.reduce((s, h) => s + h.eggs, 0), ripe = farm.pond.fish.filter((f) => now >= f.done).length, wild = farm.hens.filter((h) => h.warn || !h.next).length;
       out.push(['chuong', 5.2, -3.9, 3.7, 2.7, eggs ? `🥚 Chuồng gà, ${eggs} trứng` : '🐔 Chuồng gà', eggs ? 'is-ready' : ''], ['mang', 4.3, 1.2, 1.7, 1, wild ? `🌽 Máng ăn, ${wild} gà đói` : '🌽 Máng ăn', wild ? 'is-warn' : ''], ['ao', POND.x, POND.z, POND.r + 1.7, 0.9, ripe ? `🎣 Ao cá, ${ripe} con vớt được` : '🐟 Ao cá', ripe ? 'is-ready' : ''], ['nha', 1.9, -7.6, 2.9, 3.4, `🏠 Nhà cấp ${farm.house.lv}`, '']);
@@ -82,7 +82,7 @@
             const k = min(1, max(0, (now - x.at) / (x.done - x.at))), ripe = now >= x.done;
             for (let j = 0; j < 9; j++) { const u = a + (j % 3 - 1) * 0.6 * BED, v = c + (floor(j / 3) - 1) * 0.6 * BED, r = (0.9 + 0.2 * sin(j * 5 + i)) * 0.82; if (k < 0.12 && !ripe) put('mam', u, 0.12, v, (0.7 + k * 5) * r, j * 2, 0, j); else put(`${x.c}-${ripe ? 1 : 0}`, u, 0.12, v, (ripe ? 1 : 0.32 + k * 0.62) * r, j * 2.4 + i, 0, j + i); }
           });
-          if (own && cost.plot) { const [a, c] = bed(n); put('coc', a, 0, c, BED); }
+          if (own && cost.plot) { const [a, c] = bed(n); put('coc', a, 0, c, BED); put('bien-mo', a, 0.03 + abs(sin(t * 2.4)) * 0.09, c, 1.25, sin(t * 1.3) * 0.22); if (near !== 'dat-' + n) tag.put(view, 'mo', a, 2.75, c, `<b>➕ Mở ô đất</b>${cost.plot} xu`, { cls: 'is-buy is-big', act: 'plotGo', arg: n }); }
           const count = Array.isArray(farm.hens) ? farm.hens.length : farm.hens; hens.fit(count, count >= 2 ? min(4, floor(count / 2)) : 0); hens.move(dt, t); hens.draw(put, t, high, 1.3);
           if (own && Array.isArray(farm.hens)) {
             // Thanh máu trên đầu từng con: tụt đều về 0 cho tới lúc chết đói.
@@ -108,6 +108,6 @@
       end: feet.end
     };
     attach(host, scene);
-    return { set(f) { farm = f; skew = f.now - Date.now(); }, host, stick: feet.stick, pos: () => ({ x: me.x, z: me.z }) };
+    return { goPlot() { if (!farm) return; const [a, c] = bed(farm.plots.length); feet.to(a, c + 1.1); }, set(f) { farm = f; skew = f.now - Date.now(); }, host, stick: feet.stick, pos: () => ({ x: me.x, z: me.z }) };
   };
 })();

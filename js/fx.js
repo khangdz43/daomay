@@ -52,6 +52,25 @@ DM.fx = (g) => {
   return {
     hit(hero, x0, x1, y) { (HIT[hero] || HIT.hoa)(x0, x1, y, x1 > x0 ? 1 : -1); },
     ult(hero, x0, x1, ground) { (ULT[hero] || ULT.hoa)(x0, x1, ground, x1 > x0 ? 1 : -1); },
+    // Một trong 4 kỹ năng đầu. k: dòng trong DM.pvp.SKILLS, nên hình luôn đúng với việc nó làm.
+    skill(hero, k, x0, x1, ground) {
+      const c = COLOR[hero] === COLOR.van ? '#FFC02E' : COLOR[hero], y = ground - 95, dir = x1 > x0 ? 1 : -1, onFoe = k.x || k.hold || k.slow || k.weak || k.vul || k.dot, onMe = k.shield || k.heal || k.haste || k.might || k.rage;
+      if (k.x) { (HIT[hero] || HIT.hoa)(x0 + dir * 40, x1, y, dir); if (k.x > 1) { (HIT[hero] || HIT.hoa)(x0 + dir * 30, x1, y - 34, dir); star(x1, y, c, 84); } }
+      if (k.hold || k.slow || k.weak || k.vul) { /* vòng ấn khóa quanh địch */
+        const tint = k.hold ? c : k.slow ? '#9FE3FF' : k.weak ? '#B9B4C8' : '#FF7A5C';
+        add(1.1, (q) => { const a = q > 0.7 ? (1 - q) / 0.3 : Math.min(1, q * 6); g.globalAlpha = a; g.strokeStyle = tint; glow(tint, 14); for (const [r, w, v] of [[74, 5, 3], [58, 3, -4]]) { g.lineWidth = w; g.setLineDash([22, 12]); g.lineDashOffset = q * 90 * v; g.beginPath(); g.ellipse(x1, y + 10, r, r * 1.05, 0, 0, TAU); g.stroke(); } g.setLineDash([]); });
+        if (k.hold) for (let i = 0; i < 5; i++) { const x = x1 - 60 + i * 30, h = rand(90, 150); add(0.9, (q) => { const p = Math.min(1, q * 5); g.globalAlpha = q > 0.7 ? (1 - q) / 0.3 : 1; if (hero === 'moc') { g.lineCap = 'round'; g.lineWidth = 9; g.strokeStyle = '#3F8A3A'; g.beginPath(); g.moveTo(x, ground); g.quadraticCurveTo(x + (i % 2 ? 34 : -34), ground - h * 0.5 * p, x1 + (x - x1) * 0.35, ground - h * p); g.stroke(); leaf(x1 + (x - x1) * 0.35, ground - h * p, 10, i, '#A6F08A'); } else rock(x, ground - h * 0.55 * Math.sin(p * 2.4), 17, i + q * 3); }, i * 0.03); }
+        if (k.slow) for (let i = 0; i < 6; i++) { const x = x1 - 62 + i * 25, h = rand(46, 92); add(1, (q) => { g.globalAlpha = q > 0.7 ? (1 - q) / 0.3 : 0.92; const p = Math.min(1, q * 6); g.fillStyle = i % 2 ? '#CFF3FF' : '#7CCBFF'; g.beginPath(); g.moveTo(x - 11, ground); g.lineTo(x + 2, ground - h * p); g.lineTo(x + 12, ground); g.fill(); }, i * 0.02); }
+        if (k.weak) for (let i = 0; i < 7; i++) { const x = x1 + rand(-55, 55), yy = ground - rand(30, 160), r = rand(24, 40); add(1.1, (q) => { g.globalAlpha = Math.sin(q * 3.1) * 0.5; g.fillStyle = '#8C869C'; g.beginPath(); g.arc(x + q * 20, yy - q * 26, r * (0.6 + q * 0.6), 0, TAU); g.fill(); }, i * 0.04); }
+      }
+      if (k.dot) for (let i = 0; i < 6; i++) { const x = x1 + rand(-50, 50), s = rand(7, 12); add(0.7, (q) => { g.globalAlpha = 1 - q; if (hero === 'moc') leaf(x, ground - 20 - q * 120, s, q * 9 + i, '#B6E35A'); else flame(x, ground - q * 60, s, 46, q + i); }, i * 0.05); }
+      if (k.shield) add(0.9, (q) => { const p = Math.min(1, q * 5), a = q > 0.6 ? (1 - q) / 0.4 : 1; g.globalAlpha = a * 0.3; g.fillStyle = c; g.beginPath(); g.ellipse(x0, y + 4, 86 * p, 102 * p, 0, 0, TAU); g.fill(); g.globalAlpha = a; g.lineWidth = 5; g.strokeStyle = '#fff'; glow(c, 18); g.stroke(); });
+      if (k.haste || k.might || k.rage) for (let i = 0; i < 9; i++) { const x = x0 + rand(-60, 60), h = rand(50, 120); add(0.7, (q) => { g.globalAlpha = Math.sin(q * 3.1) * 0.85; g.fillStyle = i % 3 ? c : '#fff'; const yy = ground - q * 190; g.fillRect(x - 2.5, yy - h * (1 - q), 5, h * (1 - q) + 6); }, i * 0.035); }
+      if (k.heal) this.heal(x0, ground);
+      /* biểu tượng kỹ năng nảy lên ở phía chịu tác dụng */
+      const ix = onFoe && !(k.shield || k.heal) ? x1 : onMe ? x0 : x1;
+      add(0.85, (q) => { const p = q < 0.2 ? q * 5 : 1; g.globalAlpha = q > 0.65 ? (1 - q) / 0.35 : 1; g.font = `${Math.round(46 * p) + 4}px sans-serif`; g.textAlign = 'center'; g.fillText(k.icon, ix, y - 92 - q * 26); });
+    },
     pet(id, x0, y0, x1, y1) { const c = PET[String(id).split(':')[0]] || '#FFE3A0'; /* phải đủ 6 số, vì orb nối thêm độ mờ */ add(0.26, (k) => { for (let i = 0; i < 4; i++) { const q = Math.max(0, k - i * 0.06); g.globalAlpha = 1 - i * 0.22; orb(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * 60, 17 - i * 3, c); } }); splashLater(x1, y1, c); },
     // Vầng hào quang theo hệ đứng sau anh hùng: quầng sáng, tia xoay, vòng dưới chân và lửa bốc lên.
     halo(x, ground, color, t, k = 1) {

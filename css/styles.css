@@ -200,8 +200,6 @@ a.btn-gold, a.btn-blue, .btn-teal { display: flex; align-items: center; justify-
 .island-hero { position: absolute; left: 104px; top: 370px; width: 180px; height: 205px; }
 .island-pet-shadow { left: 252px; top: 570px; width: 84px; height: 17px; }
 .island-pet { position: absolute; left: 252px; top: 502px; width: 88px; height: 81px; }
-.island-tower { position: absolute; right: 84px; top: 300px; }
-.island-breed { position: absolute; left: 16px; top: 262px; }
 
 .harvest {
   position: absolute;

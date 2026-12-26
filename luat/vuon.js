@@ -16,6 +16,10 @@ module.exports = ({ players, now, rng = Math.random }) => {
 
   // Gà đói quá 24 giờ (thêm phần chịu đói nếu có) thì chết. Gọi trước mọi thao tác nên kết quả luôn khớp giờ hiện tại.
   function sweep(p) {
+    // Thời gian lớn vừa được rút ngắn trong cấu hình: cây, cá, gà đang nuôi dở cũng được hưởng ngay.
+    for (const x of p.farm.plots) if (x) x.done = Math.min(x.done, x.at + C.CROPS[x.c].time);
+    for (const x of p.farm.pond.fish) x.done = Math.min(x.done, x.at + C.FISH[x.k].time);
+    for (const h of p.farm.hens) if (h.gap > C.LAY) h.gap = C.LAY;
     const t = now(), f = p.farm, dead = f.hens.filter((h) => t - h.fed >= hungry(h));
     if (!dead.length) return;
     f.hens = f.hens.filter((h) => t - h.fed < hungry(h));
@@ -54,7 +58,7 @@ module.exports = ({ players, now, rng = Math.random }) => {
     plant(p, { i, c }) {
       const x = crop(c), a = p.acct;
       if (p.farm.plots[plot(p, i)]) fail('Ô này đang có cây');
-      if (a.seed[c] < 1) fail(`Hết hạt ${names[c].name}`);
+      if (a.seed[c] < 1) A.miss(`Hết hạt ${names[c].name}`, 'seed-' + c);
       const kept = rng() * 100 < bonus(p).back; if (!kept) a.seed[c]--;
       const t = now();
       p.farm.plots[i] = { c, at: t, done: t + use(p, 'cay', Math.round(x.time * (1 - bonus(p).time / 100))) };
@@ -100,7 +104,7 @@ module.exports = ({ players, now, rng = Math.random }) => {
       const a = p.acct, h = p.farm.hens.find((x) => x.u === u) || fail('Không có con gà này');
       if (now() - h.fed < hungry(h) * 0.1 && h.lay) fail('Gà còn no lắm');
       const miss = Object.keys(a.food).filter((id) => a.food[id] < 1);
-      if (miss.length) fail(`Gà cần đủ 3 loại, còn thiếu ${miss.map((id) => names[id].name).join(', ')}`);
+      if (miss.length) A.miss(`Gà cần đủ 3 loại, còn thiếu ${miss.map((id) => names[id].name).join(', ')}`, miss[0]);
       const b = bonus(p), t = now(), free = rng() * 100 < b.feed, n = laid(h, t), gap = Math.round(C.LAY * (1 - b.lay / 100));
       if (!free) for (const id of Object.keys(a.food)) a.food[id]--;
       // Đổi nhịp đẻ mà vẫn giữ trứng đã đẻ và phần đang ấp dở.
@@ -128,7 +132,7 @@ module.exports = ({ players, now, rng = Math.random }) => {
     fishFeed(p) {
       const t = now(), list = p.farm.pond.fish.filter((x) => !x.fed && t < x.done), n = Math.min(list.length, A.foods(p.acct));
       if (!list.length) fail('Cá đều đã ăn rồi');
-      if (!n) fail('Thiếu lương thực');
+      if (!n) A.miss('Thiếu lương thực', 'food', list.length);
       A.eat(p.acct, n);
       for (const x of list.slice(0, n)) { x.done = Math.round(t + (x.done - t) * (1 - C.FISH_FEED)); x.fed = true; }
       return `${n} con cá đã ăn, lớn nhanh hơn ${C.FISH_FEED * 100}%`;
@@ -161,5 +165,5 @@ module.exports = ({ players, now, rng = Math.random }) => {
     if (!Object.hasOwn(acts, body.do)) fail('Không hiểu yêu cầu');
     return acts[body.do](p, body);
   }
-  return { run, view: (id) => view(players[id]), peek: (id) => peek(players[id]), pause };
+  return { run, view: (id) => view(players[id]), peek: (id) => peek(players[id]), peekOf: peek, pause };
 };

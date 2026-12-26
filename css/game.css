@@ -41,10 +41,6 @@ button.island-hero { padding: 0; border: 0; background: none; }
 .island-hero img { display: block; width: 180px; height: 205px; transform-origin: 50% 100%; }
 .island-hero .hop-1 { animation: hop 0.55s; }
 .island-hero .hop-0 { animation: hop2 0.55s; }
-.btn-gold.island-tower { position: absolute; right: 40px; top: 290px; padding: 0 18px; animation: pulse 2.2s infinite; }
-.island-breed { animation: float 5s ease-in-out infinite; }
-.island-mute { position: absolute; right: 16px; top: 70px; z-index: 1; }
-.island-team { position: absolute; right: 14px; top: 430px; padding: 0 12px; font-size: 15px; }
 .harvest:not(.harvest--empty) { animation: float 2.4s ease-in-out infinite; }
 .bubble { position: absolute; left: 60px; top: 330px; max-width: 200px; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: #FFFDF2; color: #3B1C05; font-weight: 700; box-shadow: 0 6px 16px rgba(3,6,20,0.4); animation: pop 0.25s; z-index: 2; }
 .toast { position: absolute; left: 50%; top: 340px; z-index: 3; white-space: nowrap; transform: translateX(-50%); pointer-events: none; font: 800 30px/40px var(--font-display); color: var(--gold-light); text-shadow: 0 3px 0 #6A2F06, 0 0 20px rgba(255,190,80,0.8); animation: toast 2s forwards; }

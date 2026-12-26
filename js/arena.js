@@ -24,12 +24,13 @@ DM.arena = (canvas, cards, side) => {
     if (e.k === 'swing') { by.lunge = 1; fx.hit(by.c.hero, by.x + by.dir * 40, other.x, 545); if (++by.n % 3 === 0) fx.pet(by.c.pet, by.x - by.dir * 58, 610, other.x, 545); }
     if (e.k === 'guard') burst(by.x, 560, '#A9D4FF', 10, 120);
     if (e.k === 'heal') { text(to.x, 470, '+' + e.n, '#9BF0A8', 26); fx.heal(to.x, FEET); }
+    if (e.k === 'skill') { const k = P.SKILLS[by.c.hero][e.n]; by.lunge = k.x ? 1.4 : 0.3; fx.skill(by.c.hero, k, by.x, other.x, FEET); text(by.x, 424, k.name, by.color, 22); }
     if (e.k === 'cast') banner = { s: e.name, color: by.color, life: 1.1, left: by === who[0] };
     if (e.k === 'ult') { by.lunge = 2.2; light = 0.45; fx.ult(by.c.hero, by.x, other.x, FEET); jolt = 18; burst(by === who[0] ? 292 : 98, 550, by.color, 40, 340); }
     if (e.k === 'hit') {
-      to.flash = 1; to.shake = e.src === 'ult' ? 1.6 : 0.7;
+      to.flash = 1; to.shake = e.src === 'ult' ? 1.6 : e.src === 'skill' ? 1.1 : 0.7;
       const big = e.src === 'ult', color = e.src === 'burn' ? '#FF9A4A' : e.blocked ? '#A9D4FF' : e.crit ? '#FFE18A' : '#FFFFFF';
-      text(to.x, big ? 450 : 500, (e.blocked ? '🛡️' : e.edge && e.src !== 'burn' ? '▲' : '') + e.n + (e.crit ? '!' : ''), color, big ? 40 : e.crit ? 30 : 21);
+      text(to.x, big ? 450 : 500, (e.blocked ? '🛡️' : e.edge && e.src !== 'burn' ? '▲' : '') + e.n + (e.crit ? '!' : ''), color, big ? 40 : e.crit ? 30 : e.src === 'skill' ? 27 : 21);
       if (e.blocked) fx.block(to.x + to.dir * 40, 545); else if (e.crit) fx.crit(to.x, 545);
       if (e.crit) jolt = Math.max(jolt, 6);
       burst(to.x, 555, color, e.src === 'burn' ? 4 : 9, 170);
@@ -46,6 +47,7 @@ DM.arena = (canvas, cards, side) => {
     g.fillStyle = '#B4C3E6'; g.font = "600 12px 'Be Vietnam Pro', sans-serif"; g.fillText(`${P.tier(w.c.rating).name} ${w.c.rating}, cấp ${w.c.level}, ${w.c.star}★`, tx, y - 8, W);
     g.fillStyle = 'rgba(8,12,32,.85)'; g.fillRect(x - 2, y - 2, W + 4, H + 13);
     fill(w.lag / w.c.hp, '#FFF0B8'); fill(w.shown / w.c.hp, w.hp / w.c.hp > 0.3 ? (p ? '#FF6B5E' : '#5FD98A') : '#FFB03A');
+    if (w.st.sh) fill(w.st.sh / w.c.hp, 'rgba(190,225,255,.95)', 5, y);
     fill(w.ch / 100, w.ch >= 100 ? '#FFE18A' : '#C9822E', 6, y + H + 3);
     g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = "700 12px 'Be Vietnam Pro', sans-serif"; g.fillText(`${Math.round(w.shown)}/${w.c.hp}`, x + W / 2, y + 14);
   }
@@ -61,9 +63,11 @@ DM.arena = (canvas, cards, side) => {
     if (w.flash > 0.4) g.filter = 'brightness(1.9)';
     if (ok(w.hero)) g.drawImage(w.hero, -84, -190 + bob * 0.5, 168, 191 - bob * 0.5);
     g.restore();
+    if (w.st.sh && !w.st.g) { g.lineWidth = 3; g.strokeStyle = w.color; g.globalAlpha = 0.6; g.beginPath(); g.ellipse(x, 552, 80, 100, 0, 0, 7); g.stroke(); g.globalAlpha = 0.12; g.fillStyle = w.color; g.fill(); g.globalAlpha = 1; }
     if (w.st.g || w.st.sf) { g.lineWidth = 5; g.strokeStyle = w.st.g ? '#A9D4FF' : '#FFFFFF'; g.globalAlpha = 0.9; g.beginPath(); g.arc(x, 556, 92, 0, 7); g.stroke(); g.globalAlpha = 0.18; g.fillStyle = g.strokeStyle; g.fill(); g.globalAlpha = 1; }
     if (w.st.bu && Math.random() < 0.5) parts.push({ x: x + Math.random() * 80 - 40, y: 610, vx: 0, vy: -130, life: 0.6, color: '#FF8A3D', r: 5 });
-    if (w.st.sl) { g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('💧', x, 452); }
+    const marks = [[w.st.st, '💫'], [w.st.sl, '❄️'], [w.st.wk, '☁️'], [w.st.vu, '🔱'], [w.st.hs, '💨'], [w.st.mi, '😤']].filter((m) => m[0]);
+    marks.forEach((m, i) => { g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(m[1], x + (i - (marks.length - 1) / 2) * 26, 444); });
   }
 
   function draw(dt) {

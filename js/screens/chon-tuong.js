@@ -23,7 +23,7 @@
       return `
         ${header('Chọn anh hùng')}
         ${scroll(`<div class="choose">
-          <div class="muted">Mỗi người bắt đầu với một anh hùng. Cả 5 đều có 2.000 máu và thủ như nhau, khác ở kỹ năng.</div>
+          <div class="muted">Mỗi người bắt đầu với một anh hùng. Mỗi hệ có máu, thủ, sức đánh và kỹ năng riêng.</div>
           ${s.error ? `<div class="panel arena-note">${esc(s.error)}</div>` : ''}
           ${DM.HEROES.map((x) => `<button class="choose__card tier-${x.tier}" data-act="pick" data-arg="${x.id}" aria-pressed="${s.id === x.id}">
             <span class="choose__art"><i class="aura"></i><img src="${x.src}" alt=""></span>

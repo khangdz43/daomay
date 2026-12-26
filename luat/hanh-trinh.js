@@ -66,5 +66,5 @@ module.exports = ({ players, now }) => {
     all(p) { if (!J.step(p.acct)) A.fail('Mọi tính năng đã mở rồi'); p.acct.jr.all = true; return ''; }
   };
   const run = (id, body) => (Object.hasOwn(acts, body.do) ? acts[body.do](players[id], body) : A.fail('Không hiểu yêu cầu'));
-  return { gate, on, run };
+  return { gate, on, run, give };
 };

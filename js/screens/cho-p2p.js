@@ -32,7 +32,7 @@
       <span class="listing__text"><span class="listing__name">${x.name}${o.kind === 'pet' || o.kind === 'gear' ? ` <small class="tier-text">${DM.tierName(x.tier)}</small>` : ''}</span><span>${badge(o)}${one(o.kind) ? (o.side === 'buy' ? 'Cấp, sao bất kỳ' : '') : `Còn ${o.qty}`}</span>
         <span class="listing__seller">${o.mine ? 'Lệnh của bạn' : esc(o.name)}, còn ${left(o.exp - Date.now())}</span></span>
       <span class="listing__side"><span class="listing__price">${num(o.price)} ${unit(o.cur)}</span>
-        <button class="buy" data-act="${o.mine ? 'cancel' : 'take'}" data-arg="${o.id}"${dead ? ' disabled' : ''}>${o.mine ? 'Hủy' : dead ? 'Chưa có hàng' : o.side === 'sell' ? 'Mua' : 'Bán'}</button></span></div>`;
+        <button class="buy" data-act="${o.mine ? 'cancel' : 'take'}" data-arg="${o.id}"${dead ? ' ' : ''}>${o.mine ? 'Hủy' : dead ? 'Tìm hàng' : o.side === 'sell' ? 'Mua' : 'Bán'}</button></span></div>`;
   }
   const chips = (s) => `<div class="chips">${KINDS.map(([k, label]) => `<button data-act="kind" data-arg="${k}" aria-pressed="${k === s.kind}">${label}</button>`).join('')}</div>`;
 
@@ -101,6 +101,8 @@
       take: (ctx, id) => ctx.set((s) => {
         const o = s.orders.find((x) => x.id === Number(id));
         if (!o) return null;
+        if (o.side === 'buy' && !one(o.kind) && stock(o.item) < 1) return { note: '', lack: { item: o.item, n: 1 } };
+        if (o.side === 'buy' && one(o.kind) && !spare(o.kind).some((c) => c.item === o.item)) return { note: '', lack: { item: o.item, n: 1 } };
         const sell = o.side === 'buy', give = sell && one(o.kind) ? spare(o.kind).filter((c) => c.item === o.item).sort((x, y) => (x.x.s || x.x.star || 0) - (y.x.s || y.x.star || 0) || (x.x.lv || 0) - (y.x.lv || 0))[0] : null; // đưa món yếu nhất trước để không bán nhầm đồ xịn
         return { note: '', sure: { sell, cur: o.cur, kind: o.kind, id: o.id, item: o.item, u: give ? give.u : undefined, sub: give ? give.sub : badge(o), price: o.price, n: 1, max: one(o.kind) ? 1 : sell ? Math.min(o.qty, stock(o.item)) : o.qty } };
       }),

@@ -78,8 +78,8 @@ if (TEST && Object.keys(DM.TEST_ACCS).some((id) => !players[id].low)) {
 }
 
 const world = { players, book, now, test: TEST, isAdmin };
-const farm = require('./luat/vuon.js')(world), tower = require('./luat/thap.js')(world), social = require('./luat/giao-luu.js')({ ...world, farm });
-const season = require('./luat/mua.js').create(world), cash = require('./luat/rut.js')(world), topup = require('./luat/nap.js')({ ...world, save: write }), market = require('./cho.js')(world), egg = require('./luat/trung.js')(world), journey = require('./luat/hanh-trinh.js')(world);
+const farm = require('./luat/vuon.js')(world), tower = require('./luat/thap.js')(world), social = require('./luat/giao-luu.js')({ ...world, farm, dan: require('./luat/dan-lang.js')({ ...world, farm }) });
+const season = require('./luat/mua.js').create(world), cash = require('./luat/rut.js')(world), topup = require('./luat/nap.js')({ ...world, save: write }), market = require('./cho.js')(world), egg = require('./luat/trung.js')(world), journey = require('./luat/hanh-trinh.js')(world), quest = require('./luat/nhiem-vu.js')({ ...world, give: journey.give });
 farm.pause(now() - lastBeat);
 store();
 
@@ -158,7 +158,7 @@ function finish(m) {
     busy.delete(s.id);
     season.record(p, { win, bot: !!m.f[1 - i].bot, hero: m.f[i].hero, pet: m.f[i].pet, delta: d, foe: m.f[1 - i].name, foeId: m.seats[1 - i] && m.seats[1 - i].id });
     const exp = P.EXP[win ? 'win' : 'loss'], up = A.addExp(p.acct, exp);
-    journey.on(s.id, 'dau');
+    journey.on(s.id, 'dau'); quest.on(s.id, 'dau', { win });
     send(s, { k: 'end', win, delta: d, exp, up, me: me(s.id), acct: p.acct });
     if (s.res) s.res.end();
   });
@@ -173,8 +173,7 @@ setInterval(() => {
   for (const m of [...matches]) {
     for (let left = dt; left > 0; left -= 0.05) P.step(m, Math.min(0.05, left));
     if (++m.n % 2 && m.mode !== 'end' && !m.ev.length) continue;
-    const msg = { k: 's', ...P.snap(m), ev: m.ev };
-    for (const s of m.seats) send(s, msg);
+    m.seats.forEach((s, i) => send(s, { k: 's', ...P.snap(m, i), ev: m.ev }));
     m.ev = [];
     if (m.mode === 'end') finish(m);
   }
@@ -252,6 +251,7 @@ function account(id, a, body) {
 const GROUPS = {
   acct: { run: (id, b) => account(id, players[id].acct, b), view: () => ({ egg: egg.info() }) },
   jr: { run: (id, b) => journey.run(id, b) },
+  nv: { run: (id, b) => quest.run(id, b) },
   market: { run: (id, b) => market.run(id, b), view: (id) => ({ orders: market.list(id), fee: market.feeInfo(id), lim: market.limits() }) },
   farm: { run: (id, b) => farm.run(id, b), view: (id) => ({ farm: farm.view(id) }) },
   tower: { run: (id, b) => (b.do === 'start' ? tower.start(id, b.from) : b.do === 'mark' ? tower.mark(id, b) : b.do === 'end' ? tower.end(id, b) : A.fail('Không hiểu yêu cầu')) },
@@ -259,7 +259,7 @@ const GROUPS = {
   social: { run: (id, b) => social.social(id, b), view: (id, b) => ({ social: social.friends(id), chat: b.do === 'chat' || b.do === 'say' ? social.chat(id, b.id) : undefined }) },
   look: { run: () => '', view: (id, b) => (b.do === 'visit' ? { visit: social.visit(b.id, id) } : { card: social.card(b.id, id) }) },
   wallet: { run: (id, b) => (b.do === 'list' ? '' : ['nap', 'napDuyet', 'napXong'].includes(b.do) ? topup.run(id, b) : b.do === 'ask' ? cash.ask(id, b) : b.do === 'cancel' ? cash.cancel(id, b.no) : A.fail('Không hiểu yêu cầu')), view: (id) => ({ wd: cash.mine(id), rule: cash.rule, demo: !!players[id].test, dep: topup.mine(id), top: topup.info(id) }) },
-  admin: { run: (id, b) => cash.admin(id, b), view: (id) => (isAdmin(id) ? { wd: cash.all(), dep: topup.all(), reports: book.reports.slice(0, 50).map((x) => ({ ...x, from: (players[x.from] || {}).name, name: (players[x.to] || {}).name })) } : {}) }
+  admin: { run: (id, b) => cash.admin(id, b), view: (id) => (isAdmin(id) ? { wd: cash.all(), dep: topup.all(), reports: book.reports.slice(0, 50).map((x) => ({ ...x, from: (players[x.from] || {}).name, name: social.nameOf(x.to) })) } : {}) }
 };
 const READ = new Set(['list', 'view', 'chat', 'card', 'visit', 'move']);
 
@@ -280,8 +280,9 @@ async function api(req, res, name) {
     try {
       if (!read && rid) p.rids = [rid, ...p.rids].slice(0, 60); // ghi mã trước, vì nạp Pi phải chờ trả lời từ Pi
       journey.gate(id, name, body.do);
+      const was = read ? null : quest.look(id);
       note = await g.run(id, body);
-      if (!read) journey.on(id, name, body);
+      if (!read) { journey.on(id, name, body); quest.on(id, name, body, was); }
       if (!read) { if (name === 'wallet' || name === 'admin') write(); else store(); }
     } catch (e) { if (!read && rid) p.rids = p.rids.filter((x) => x !== rid); if (!e.friendly) throw e; error = e.message; short = e.lack; }
     try { if (g.view) extra = g.view(id, body); } catch (e) { if (!e.friendly) throw e; error = error || e.message; }

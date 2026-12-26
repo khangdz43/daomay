@@ -11,7 +11,8 @@
     if (m.k === 'match') {
       clearInterval(clock);
       sound.mood('duel'); sound.play('phase');
-      ctx.set({ ui: 'fight', ch: 0, cd: 0, danger: false });
+      ctx.set({ ui: 'fight', ch: 0, cd: 0, danger: false, sk: P.OPEN, auto: !!DM.save.data.autoP });
+      if (DM.save.data.autoP && link) link.act('auto:1');
       scene = DM.arena(document.getElementById('arena'), m.f, m.side);
       ctx.side = m.side;
     }
@@ -25,11 +26,12 @@
         if (e.k === 'cast') sound.play(mine ? 'ult' : 'windupD');
         if (e.k === 'guard' && mine) sound.play('windupG');
         if (e.k === 'heal') sound.play('heal');
+        if (e.k === 'skill' && mine) sound.play('boon');
         if (e.k === 'hit' && e.src === 'ult' && e.to === ctx.side && navigator.vibrate) navigator.vibrate(50);
       }
-      const cd = Math.ceil(my.cd), danger = !!foe.c;
+      const cd = Math.ceil(my.cd), danger = !!foe.c, sk = (my.sk || s.sk).map((x) => Math.ceil(x * 4) / 4);
       if (my.ch >= 100 && s.ch < 100) sound.play('ready');
-      if (s.ch !== my.ch || s.cd !== cd || s.danger !== danger) ctx.set({ ch: my.ch, cd, danger });
+      if (s.ch !== my.ch || s.cd !== cd || s.danger !== danger || sk.some((x, i) => x !== s.sk[i])) ctx.set({ ch: my.ch, cd, danger, sk });
     }
     if (m.k === 'end') {
       link = null;
@@ -56,6 +58,9 @@
     lobby: (ctx) => { drop(); ctx.set({ ui: 'lobby' }); },
     guard: (ctx) => { if (link && ctx.state.ui === 'fight') link.act('guard'); },
     ult: (ctx) => { if (link && ctx.state.ui === 'fight') link.act('ult'); },
+    skill: (ctx, n) => { if (link && ctx.state.ui === 'fight' && !ctx.state.sk[n]) link.act('s' + n); },
+    auto(ctx) { const on = !ctx.state.auto; DM.save.data.autoP = on; DM.save.store(); ctx.set({ auto: on }); if (link) link.act('auto:' + (on ? 1 : 0)); },
+    kits: (ctx) => ctx.set((s) => ({ kits: !s.kits })),
     mute: (ctx) => { sound.toggle(); ctx.set({}); }
   };
 
@@ -79,15 +84,15 @@
             <div class="kid__name">${hero.name} ${rank({ lv: d.level })} và ${pet.name} ${rank({ star: d.star })}</div>
             <div class="gold">Lực chiến ${num(P.power(st))}</div>
             <div class="pvp-stats">${statRow(st)}</div>
-            <div><b class="gold">${ult.name}:</b> ${ult.text}</div>
             <div>Khắc hệ ${DM.byId(DM.HEROES, hero.beats).el}, bị hệ ${DM.HEROES.find((h) => h.beats === hero.id).el} khắc (6% sát thương)</div>
             ${d.x.tired ? '<div class="warn">Pet đang đói nên không giúp được. <a href="#/doi-hinh">Cho ăn</a></div>' : ''}
           </div>
         </div>
+        <div class="panel kit-panel">${DM.ui.kitBox(d.hero, s.kits, ult.text)}</div>
         ${s.note ? `<div class="panel arena-note">${esc(s.note)}</div>` : ''}
         <button class="btn-gold" data-act="find"${me ? '' : ' disabled'}>Tìm trận</button>
         <div class="arena-links"><a class="btn-blue" href="#/doi-hinh">Đổi đội hình</a><a class="btn-blue" href="#/bxh">🏆 Xếp hạng</a></div>
-        <div class="muted">${net.online() === false ? 'Chưa nối máy chủ, nên chỉ đấu với máy.' : 'Anh hùng tự đánh. Bấm Đỡ khi địch gồng chiêu, bấm Tuyệt chiêu khi đầy.'}</div>
+        <div class="muted">${net.online() === false ? 'Chưa nối máy chủ, nên chỉ đấu với máy.' : 'Dùng 5 kỹ năng, bấm Đỡ khi địch gồng chiêu. Bật Tự đánh thì máy bấm giúp, nhưng tự tay chơi giỏi vẫn thắng nhiều hơn.'}</div>
       </div>`;
   }
 
@@ -98,9 +103,10 @@
       <button class="btn-blue" data-act="cancel">Hủy tìm trận</button></div>`;
 
   const fight = (s) => `
+    ${DM.ui.skillBar(net.team().hero, s.sk, s.ch)}
     <div class="fight2">
       <button class="act act--guard${s.danger && !s.cd ? ' is-alert' : ''}${s.cd ? ' is-cooling' : ''}" data-press="guard"><span>🛡️</span>${s.cd ? s.cd + ' giây' : 'Đỡ'}</button>
-      <button class="act act--ult${s.ch >= 100 ? ' is-ready' : ''}" data-press="ult" style="--charge: ${s.ch}%"><span>${s.ch >= 100 ? '🌟' : s.ch + '%'}</span>${s.ch >= 100 ? 'Tung chiêu!' : 'Tuyệt chiêu'}</button>
+      ${DM.ui.autoBtn(s.auto)}
     </div>`;
 
   const over = ({ result: r, me }) => `
@@ -114,13 +120,14 @@
 
   DM.screen('dau-truong', {
     title: 'Đấu P2P',
-    state: () => ({ ui: 'lobby', me: null, wait: 0, note: '', ch: 0, cd: 0, danger: false, result: null }),
+    state: () => ({ ui: 'lobby', me: null, wait: 0, note: '', ch: 0, cd: 0, danger: false, result: null, sk: P.OPEN, auto: !!DM.save.data.autoP, kits: false }),
     enter(ctx) {
       last = performance.now();
       const loop = (n) => { const dt = Math.min(0.05, Math.max(0, (n - last) / 1000)); last = n; frame = requestAnimationFrame(loop); if (scene) scene.draw(dt); }; // hẹn khung sau trước khi vẽ, một khung lỗi không làm trận đứng hình
       frame = requestAnimationFrame(loop);
       onKey = (e) => {
-        const act = { ArrowLeft: 'guard', a: 'guard', ' ': 'ult', ArrowUp: 'ult', w: 'ult' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+        const act = { ArrowLeft: 'guard', a: 'guard', ' ': 'ult', ArrowUp: 'ult', w: 'ult', 5: 'ult', q: 'auto' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+        if (/^[1-4]$/.test(e.key) && ctx.state.ui === 'fight') { e.preventDefault(); if (!e.repeat) actions.skill(ctx, Number(e.key) - 1); return; }
         if (!act || e.repeat || ctx.state.ui !== 'fight') return;
         e.preventDefault();
         actions[act](ctx);

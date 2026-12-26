@@ -44,6 +44,7 @@
         ${out ? '<button class="btn-gold" disabled>Hôm nay đã hết trứng</button>' : `<a class="btn-gold" href="#/mo-trung">${ve ? `Mở miễn phí, còn ${ve} vé` : `Mở trứng, ${num(e.price)} H`}</a>`}
       </section>
       <div class="shop-title"><h2>12 con giáp</h2><span>Chọn độ hiếm khi mua</span></div>${shelf(DM.PETS.filter((p) => p.kind === 'giap'))}
+      <div class="shop-title"><h2>✨ Pet mới</h2><span>Vừa cập bến, giúp cả nông trại</span></div>${shelf(DM.PETS.filter((p) => p.kind === 'moi'))}
       <div class="shop-title"><h2>Pet đặc biệt</h2><span>Mua bằng xu, bán lại từ cấp 10</span></div>${shelf(DM.PETS.filter((p) => p.kind === 'db'))}`;
   }
   function clothes(s) {
@@ -51,7 +52,7 @@
     return `<div class="stack"><div class="chips">${SETS.map((x) => `<button data-act="set" data-arg="${x.id}" aria-pressed="${x.id === s.set}">${DM.byId(DM.HEROES, x.id).el}: ${x.name}</button>`).join('')}</div>
       <div class="muted">Ai mặc cũng được. ${set.text}.</div>
       <div class="wares">${list.map((x) => { const it = { g: x.id, s: 0, q: 1 }, n = a.gear.filter((g) => g.g === x.id).length; return `<button class="ware ${tierClass(x.tier)}" data-act="see" data-arg="${x.id}" data-tip="i:${x.id}">${gearArt(x.id)}<b>${x.name}</b><span>${statText(G.stats(it))}</span><span class="farm-line">${DM.farmText(G.farmOf(it)).join(', ')}</span><i class="buy${a.xu < x.price ? ' is-low' : ''}">${num(x.price)} xu</i>${n ? `<em>Có ${n}</em>` : ''}</button>`; }).join('')}</div>
-      <a class="btn-blue" href="#/trang-bi">Mở tủ đồ của bạn</a></div>`;
+      <a class="btn-blue" href="#/trang-bi">Mở Trang bị của bạn</a></div>`;
   }
 
   DM.screen('cua-hang', {
@@ -66,7 +67,7 @@
       see: (ctx, g) => ctx.set({ g, note: '' }),
       close: (ctx) => ctx.set({ id: '', g: '' }),
       ok(ctx) { const x = A.info(ctx.state.id); if (short(ctx, cur(x), x.price)) return ctx.set({ id: '' }); return run(ctx, 'acct', { do: 'buy', id: ctx.state.id }, (r) => ({ id: '', note: r.error || `Đã mua ${x.name}` })); },
-      okGear(ctx) { const x = G.info(ctx.state.g); if (short(ctx, 'xu', x.price)) return ctx.set({ g: '' }); return run(ctx, 'acct', { do: 'gear', id: x.id }, (r) => ({ g: '', note: r.error || `Đã mua ${x.name}, vào Tủ đồ để mặc` })); }
+      okGear(ctx) { const x = G.info(ctx.state.g); if (short(ctx, 'xu', x.price)) return ctx.set({ g: '' }); return run(ctx, 'acct', { do: 'gear', id: x.id }, (r) => ({ g: '', note: r.error || `Đã mua ${x.name}, vào Trang bị để mặc` })); }
     },
     view: (s) => `
       ${header('Cửa hàng', balance())}

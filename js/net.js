@@ -108,7 +108,7 @@ DM.net = (() => {
         const now = performance.now();
         for (let left = Math.min(0.25, (now - last) / 1000); left > 0; left -= 0.05) P.step(m, Math.min(0.05, left));
         last = now;
-        send({ k: 's', ...P.snap(m), ev: m.ev });
+        send({ k: 's', ...P.snap(m, 0), ev: m.ev });
         m.ev = [];
         if (m.mode === 'end') { clearInterval(timer); timer = 0; end(); }
       }, 50);

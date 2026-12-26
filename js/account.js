@@ -4,12 +4,14 @@
   const isServer = typeof module !== 'undefined', D = isServer ? global.DM : window.DM, P = isServer ? require('./pvp.js') : D.pvp, G = isServer ? require('./trang-bi.js') : D.gear, J = isServer ? require('./hanh-trinh.js') : D.jr;
   const V = 2;
   const STAR_COST = [15, 70, 260, 650]; // xu để pet lên 2, 3, 4, 5 sao
-  const MAX_STAR = 5, MAX_CARDS = 80, MAX_GEAR = 80, SELL_LV = 10, EGG_PRICE = 200; // giá trứng lúc mở bán, máy chủ tính giá đang áp dụng (luat/trung.js)
+  const MAX_STAR = 5, MAX_CARDS = 80, MAX_GEAR = 160, SELL_LV = 10, EGG_PRICE = 200; // giá trứng lúc mở bán, máy chủ tính giá đang áp dụng (luat/trung.js)
   const FIGHT_EN = 10; // năng lượng pet mất mỗi trận
 
   const fail = (text, more) => { throw Object.assign(new Error(text), { friendly: true }, more); };
   // Thiếu tiền: báo kèm loại tiền và số còn thiếu, để trình duyệt mời đổi hoặc nạp thêm.
   const lack = (a, cur, need) => { if (a[cur] < need) fail(cur === 'hub' ? 'Thiếu H' : 'Thiếu xu', { lack: { cur, n: money(need - a[cur]) } }); };
+  // Thiếu đồ: báo kèm mã món và số còn thiếu, để trình duyệt chỉ chỗ mua, chỗ kiếm. item: food, egg, cr-tim, seed-ngo, chep, ao-may…
+  const miss = (text, item, n = 1) => fail(text, { lack: { item, n } });
   // Con giáp có 5 độ hiếm nên mã hàng là `rong-con:Epic`; pet khác và anh hùng chỉ có mã thường.
   const cut = (key) => String(key).split(':');
   const kindOf = (key) => { const [id, r, more] = cut(key); if (more !== undefined) return null; if (Object.hasOwn(P.HERO, id)) return r === undefined ? 'hero' : null; if (!Object.hasOwn(P.PET, id)) return null; return r === undefined || (D.rarity(r) && D.byId(D.PETS, id).kind === 'giap') ? 'pet' : null; };
@@ -155,7 +157,7 @@
   // Lương thực: lấy loại đang có nhiều nhất trước.
   const foods = (a) => Object.values(a.food).reduce((x, y) => x + y, 0);
   function eat(a, n) {
-    if (foods(a) < n) fail('Thiếu lương thực');
+    if (foods(a) < n) miss('Thiếu lương thực', 'food', n - foods(a));
     for (; n > 0; n--) { const id = Object.keys(a.food).sort((x, y) => a.food[y] - a.food[x])[0]; a.food[id]--; }
   }
   // Mỗi cấp pet tốn xu và lương thực; từ cấp 10 cần thêm trứng.
@@ -164,8 +166,8 @@
     const c = petCard(a, u), k = petCost(c.lv);
     if (c.lv >= P.PET_MAX) fail('Pet đã tối đa cấp');
     lack(a, 'xu', k.xu);
-    if (foods(a) < k.food) fail('Thiếu lương thực');
-    if (a.egg < k.egg) fail('Thiếu trứng');
+    if (foods(a) < k.food) miss('Thiếu lương thực', 'food', k.food - foods(a));
+    if (a.egg < k.egg) miss('Thiếu trứng', 'egg', k.egg - a.egg);
     move(a, 'xu', -k.xu, `Nâng ${info(c.id).name} lên cấp ${c.lv + 1}`);
     eat(a, k.food); a.egg -= k.egg; c.lv++;
   }
@@ -174,11 +176,11 @@
     if (c.en >= 100) fail('Pet đang no rồi');
     if (Object.hasOwn(D.FISH, what)) {
       const f = D.FISH[what];
-      if (a.fish[what] < 1) fail(`Hết ${f.name.toLowerCase()}`);
+      if (a.fish[what] < 1) miss(`Hết ${f.name.toLowerCase()}`, what);
       a.fish[what]--; c.en = Math.min(100, c.en + f.en); c.bond = Math.min(100, c.bond + f.bond);
       return;
     }
-    if (what === 'egg') { if (a.egg < 1) fail('Thiếu trứng'); a.egg--; } else eat(a, 1);
+    if (what === 'egg') { if (a.egg < 1) miss('Thiếu trứng', 'egg'); a.egg--; } else eat(a, 1);
     c.en = Math.min(100, c.en + (what === 'egg' ? 60 : 25));
     c.bond = Math.min(100, c.bond + 1);
   }
@@ -189,13 +191,17 @@
   function addGear(a, g, s = 0, q = 1) { const it = { u: ++a.uid, g, s, q }; a.gear.push(it); return it; }
   function wear(a, u) { const it = piece(a, u); a.wear[G.info(it.g).slot] = u; }
   function unwear(a, slot) { delete a.wear[slot]; }
+  // Các món cùng tên đem ghép được: không đang mặc, sao không cao hơn món được nâng. Món ít sao và kém tốt bị dùng trước.
+  const spare = (a, it) => a.gear.filter((g) => g.g === it.g && g.u !== it.u && g.s <= it.s && !isWorn(a, g.u)).sort((x, y) => x.s - y.s || (x.q || 1) - (y.q || 1));
   function gearUp(a, u) {
     const it = piece(a, u);
     if (it.s >= G.MAX_STAR) fail('Trang bị đã tối đa 5 sao');
-    const c = G.colorFor(it.s), cost = G.UP_XU[it.s];
-    if (a.cr[c.id] < G.NEED) fail(`Cần ${G.NEED} tinh thể ${c.name}, bạn có ${a.cr[c.id]}`);
+    const c = G.colorFor(it.s), cost = G.UP_XU[it.s], need = G.NEED[it.s], more = G.COPIES[it.s], same = spare(a, it);
+    if (a.cr[c.id] < need) miss(`Cần ${need} tinh thể ${c.name}, bạn có ${a.cr[c.id]}`, 'cr-' + c.id, need - a.cr[c.id]);
+    if (same.length < more) miss(`Cần thêm ${more} món ${G.info(it.g).name} để ghép, bạn có ${same.length}`, it.g, more - same.length);
     move(a, 'xu', -cost, `Nâng ${G.info(it.g).name} lên ${it.s + 1} sao`);
-    a.cr[c.id] -= G.NEED;
+    a.cr[c.id] -= need;
+    const used = new Set(same.slice(0, more).map((g) => g.u)); a.gear = a.gear.filter((g) => !used.has(g.u));
     it.s++;
   }
 
@@ -225,6 +231,6 @@
     return { min: Math.ceil(p / 2), max: p * 2 + spent * 2, base: p + spent };
   }
 
-  Object.assign(api, { V, STAR_COST, MAX_STAR, MAX_CARDS, MAX_GEAR, SELL_LV, EGG_PRICE, FIGHT_EN, fail, lack, kindOf, info, tierOf, keyOf, petFarm, farm, buyGear, money, move, free, give, fresh, up, petUp, choose, valid, card, owned, best, worn, team, statsOf, tire, need, addExp, buy, equip, starUp, foods, eat, petCost, petLevel, feedPet, piece, isWorn, addGear, wear, unwear, gearUp, hatch, toXu, bounds });
+  Object.assign(api, { V, STAR_COST, MAX_STAR, MAX_CARDS, MAX_GEAR, SELL_LV, EGG_PRICE, FIGHT_EN, fail, lack, miss, kindOf, info, tierOf, keyOf, petFarm, farm, buyGear, money, move, free, give, fresh, up, petUp, choose, valid, card, owned, best, worn, team, statsOf, tire, need, addExp, buy, equip, starUp, foods, eat, petCost, petLevel, feedPet, piece, isWorn, addGear, wear, unwear, spare, gearUp, hatch, toXu, bounds });
   if (isServer) module.exports = api; else D.account = api;
 })();

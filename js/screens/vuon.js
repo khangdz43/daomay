@@ -87,6 +87,7 @@
       house: (ctx) => ctx.set({ home: true, note: '' }), closeHouse: (ctx) => ctx.set({ home: false }),
       houseUp: (ctx) => act(ctx, { do: 'house' }, { home: false }),
       list: () => { const el = document.querySelector('.hens'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
+      plotGo: () => scene && scene.goPlot && scene.goPlot(), // chạm vào biển từ xa: người chơi tự đi tới
       plotUp: (ctx) => act(ctx, { do: 'openPlot' }),
       hen: (ctx) => act(ctx, { do: 'hen' }),
       feed: (ctx, u) => act(ctx, { do: 'feed', u: Number(u) }),

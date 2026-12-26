@@ -8,9 +8,9 @@
   const CHAPS = ['Bước đầu lên tháp', 'Dựng nông trại', 'Ra thế giới', 'Vững tay'];
   const STEPS = [
     { id: 'thap1', chap: 0, icon: '⚔️', title: 'Vượt tầng 1 Tháp Mây', hint: 'Vòng xanh khép thì Đỡ, vòng cam khép thì Né', go: 'leo-thap', kind: 'tower', need: 1, gift: { xu: 30, exp: 150, gear: ['ao-may'] }, open: ['trang-bi'] },
-    { id: 'mac', chap: 0, icon: '👕', title: 'Mặc chiếc áo vừa nhận', hint: 'Bấm vào áo trong kho đồ rồi chọn Mặc vào', go: 'trang-bi', kind: 'worn', need: 1, gift: { xu: 20, exp: 100, gear: ['kiem-may'] } },
-    { id: 'thap3', chap: 0, icon: '⚔️', title: 'Qua tầng 3 Tháp Mây', hint: 'Mặc thêm kiếm sẽ đánh mạnh hơn', go: 'leo-thap', kind: 'tower', need: 3, gift: { xu: 30, exp: 200, cr: { trang: 20 } } },
-    { id: 'sao', chap: 0, icon: '⭐', title: 'Nâng một món đồ lên 1 sao', hint: 'Mỗi sao cần 20 tinh thể đúng màu và một ít xu', go: 'trang-bi', kind: 'star', need: 1, gift: { xu: 20, exp: 150, ve: 1 }, open: ['cua-hang', 'mo-trung', 'vi'] },
+    { id: 'mac', chap: 0, icon: '👕', title: 'Mặc chiếc áo vừa nhận', hint: 'Bấm 2 lần vào áo trong kho đồ để mặc', go: 'trang-bi', kind: 'worn', need: 1, gift: { xu: 20, exp: 100, gear: ['kiem-may'] } },
+    { id: 'thap3', chap: 0, icon: '⚔️', title: 'Qua tầng 3 Tháp Mây', hint: 'Mặc thêm kiếm sẽ đánh mạnh hơn', go: 'leo-thap', kind: 'tower', need: 3, gift: { xu: 30, exp: 200, cr: { trang: 30 }, gear: ['ao-may'] } },
+    { id: 'sao', chap: 0, icon: '⭐', title: 'Nâng một món đồ lên 1 sao', hint: 'Cần một món cùng tên, 30 tinh thể trắng và một ít xu. Quà vừa rồi có đủ cho chiếc áo', go: 'trang-bi', kind: 'star', need: 1, gift: { xu: 20, exp: 150, ve: 1 }, open: ['cua-hang', 'mo-trung', 'vi'] },
     { id: 'trung', chap: 0, icon: '🥚', title: 'Mở Trứng Bí Ẩn miễn phí', hint: 'Gõ trứng 3 lần để nở ra một con giáp', go: 'mo-trung', kind: 'ev', ev: 'acct.hatch', need: 1, gift: { xu: 30, exp: 100, food: 3 }, open: ['suu-tap'] },
     { id: 'pet', chap: 1, icon: '🐾', title: 'Nuôi một pet lên cấp 3', hint: 'Chọn pet trong Đội hình rồi bấm Lên cấp', go: 'doi-hinh', kind: 'pet', need: 3, gift: { xu: 30, exp: 150, seed: 3, q: { cay: 3 } }, open: ['vuon'] },
     { id: 'trong', chap: 1, icon: '🌱', title: 'Trồng 3 cây ở nông trại', hint: 'Đi tới ô đất trống rồi bấm Trồng cây. 3 cây đầu lớn trong 40 giây', go: 'vuon', kind: 'ev', ev: 'farm.plant', need: 3, gift: { xu: 30, exp: 150 } },
@@ -30,8 +30,10 @@
   const DAYS = [{ xu: 40, food: 2 }, { cr: { trang: 20 }, xu: 20 }, { ve: 1 }, { xu: 60, seed: 4 }, { cr: { xanh: 20 } }, { xu: 120, food: 4 }, { ve: 1, gear: ['mu-*'] }];
   const DAY_FROM = 2; // xong 2 bước đầu mới hiện quà ngày, để màn đầu tiên đỡ rối
   // Xong Hành trình vẫn còn mốc: cứ 5 tầng tháp mới (từ tầng 15) một phần quà, mỗi 20 tầng thêm một vé trứng.
-  const milestone = (k) => ({ xu: Math.min(100, 20 + 5 * k), cr: k < 6 ? { vang: 5 } : k < 10 ? { tim: 3 } : { do: 1 }, ...(k % 4 === 0 ? { ve: 1 } : {}) });
-  const FEATURES = { 'trang-bi': '👕 Tủ đồ', 'cua-hang': '🛍️ Cửa hàng', 'mo-trung': '🥚 Mở trứng', vi: '💰 Ví', 'suu-tap': '📖 Bộ sưu tập', vuon: '🌱 Nông trại', ga: '🐔 Chuồng gà', ao: '🐟 Ao cá', nha: '🏠 Nâng nhà', 'ban-do': '🌏 Thế giới', 'ban-be': '💬 Bạn bè', 'dau-truong': '🥊 Đấu P2P', bxh: '🏆 Xếp hạng', 'cho-p2p': '🏪 Chợ P2P' };
+  // Qua hết một vùng (mỗi 10 tầng, từ tầng 20 tới 110) thêm một món quần áo đúng hệ và 50 xu.
+  const ZONE_GEAR = ['choang', 'khien', 'mu', 'kiem', 'quan', 'giay', 'ao', 'khien', 'mu', 'kiem'], zoneEnd = (k) => k % 2 === 0 && k >= 4 && k <= 22;
+  const milestone = (k) => ({ xu: Math.min(100, 20 + 5 * k) + (zoneEnd(k) ? 50 : 0), cr: k < 6 ? { vang: 5 } : k < 10 ? { tim: 3 } : { do: 1 }, ...(k % 4 === 0 ? { ve: 1 } : {}), ...(zoneEnd(k) ? { gear: [ZONE_GEAR[k / 2 - 2] + '-*'] } : {}) });
+  const FEATURES = { 'trang-bi': '👕 Trang bị', 'cua-hang': '🛍️ Cửa hàng', 'mo-trung': '🥚 Mở trứng', vi: '💰 Ví', 'suu-tap': '📖 Bộ sưu tập', vuon: '🌱 Nông trại', ga: '🐔 Chuồng gà', ao: '🐟 Ao cá', nha: '🏠 Nâng nhà', 'ban-do': '🌏 Thế giới', 'ban-be': '💬 Bạn bè', 'dau-truong': '🥊 Đấu P2P', bxh: '🏆 Xếp hạng', 'cho-p2p': '🏪 Chợ P2P' };
 
   const start = () => ({ i: 0, ev: {}, d: { n: 0, day: '' }, m: 2 }); // m = 2: quà tầng 5 và 10 đã nằm trong các bước
   const old = (tower = 0) => ({ i: DONE, m: Math.floor(tower / 5) });

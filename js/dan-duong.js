@@ -8,13 +8,13 @@
 
   // Lần đầu vào mỗi màn: ba dòng ngắn, bấm một lần là xong.
   const COACH = {
-    'trang-bi': ['👕 Tủ đồ', ['Bấm vào món trong Kho đồ để mặc, đồ hiện ngay trên người.', 'Mỗi món cộng máu, sức đánh hoặc giúp nông trại.', 'Đủ 3 món cùng bộ được thưởng thêm.']],
+    'trang-bi': ['👕 Trang bị', ['Bấm 2 lần vào món trong Kho đồ để mặc, bấm 2 lần nữa để tháo.', 'Mỗi món cộng % máu, sức đánh hoặc giúp nông trại.', 'Gom món trùng tên để nâng sao.']],
     'cua-hang': ['🛍️ Cửa hàng', ['H dùng mở trứng và mua anh hùng. Xu mua mọi thứ còn lại.', 'Bạn đang có vé mở trứng miễn phí.', 'Mục Quần áo cho mặc thử trước khi mua.']],
     'doi-hinh': ['🐾 Đội hình', ['Pet đi cùng cộng chỉ số và đánh giúp bạn.', 'Mỗi trận pet mất 10 năng lượng, nhớ cho ăn.', 'Lên cấp tốn một ít xu và lương thực.']],
     'suu-tap': ['📖 Bộ sưu tập', ['12 con giáp, mỗi con có 5 độ hiếm.', 'Đặt tay vào thẻ để xem thông số.', 'Bấm vào thẻ đang có để nâng cấp.']],
     vuon: ['🌱 Nông trại', ['Kéo vòng tròn hoặc chạm xuống đất để đi.', 'Lại gần ô đất, chuồng, ao hay nhà thì nút việc sẽ hiện ra.', 'Nông sản nuôi pet, nuôi gà hoặc bán ở Chợ.']],
     'ban-do': ['🌏 Thế giới', ['Đây là nơi gặp người chơi khác.', 'Bấm 💬 để trò chuyện, bấm tên để kết bạn hoặc ghé nhà.', 'Tinh thể rơi khắp đảo lúc 4, 12 và 22 giờ.']],
-    'dau-truong': ['🥊 Đấu P2P', ['Anh hùng tự đánh. Địch gồng chiêu thì bấm Đỡ.', 'Đầy thanh thì tung Tuyệt chiêu.', 'Chưa có ai ngang điểm thì bạn gặp máy.']],
+    'dau-truong': ['🥊 Đấu P2P', ['Anh hùng tự đánh. Địch gồng chiêu thì bấm Đỡ.', 'Mỗi anh hùng có 5 kỹ năng, xem ở nút 5 kỹ năng.', 'Bận tay thì bật Tự đánh.', 'Chưa có ai ngang điểm thì bạn gặp máy.']],
     'cho-p2p': ['🏪 Chợ P2P', ['Mua bán với người chơi khác bằng xu.', 'Người bán trả phí, chơi càng lâu phí nông sản càng thấp.', 'Thiếu tinh thể thì đăng mua ở đây.']]
   };
   const fresh = () => J.rookie(acct()), seen = () => DM.save.data.seen;
@@ -70,7 +70,10 @@
     if (!to) return;
     if (location.hash.replace(/^#\//, '').split('?')[0] !== to.split('?')[0]) location.hash = '#/' + to; else if (ctx.state.ui === 'end') DM.reopen(); // đang ở bảng kết quả tháp thì mở lượt mới
   }
+  // Nhận quà nhiệm vụ ngày và sự kiện, dùng chung bảng quà.
+  async function gain(ctx, body) { if (taking) return; taking = true; const r = await DM.net.send('nv', body); taking = false; DM.sound.play(r.error ? 'whiff' : 'fusion'); ctx.set(r.error ? { lockNote: r.error } : { gift: { ...r.note, stay: true } }); if (r.error) quiet(ctx); }
   Object.assign(U.acts, {
+    nvClaim: (ctx, id) => gain(ctx, { do: 'nv', id }), skClaim: (ctx, i) => gain(ctx, { do: 'sk', i: Number(i) }),
     jrClaim: (ctx, what) => { const s = J.step(acct()); return take(ctx, what ? { do: what } : { do: 'claim', id: s && s.id }); },
     jrGo: go, jrLock: locked,
     coachOk: (ctx) => { mark(ctx.path); ctx.set({ coach: '' }); }

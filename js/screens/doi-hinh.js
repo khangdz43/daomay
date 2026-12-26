@@ -44,6 +44,7 @@
         const r = await net.op({ do: 'equip', u: c.u });
         ctx.set({ note: r.error || '', bad: !!r.error });
       },
+      kits: (ctx) => ctx.set((s) => ({ kits: !s.kits })),
       feed: (ctx, what) => run(ctx, 'acct', { do: 'petfeed', u: target(ctx.state).u, what }),
       level: (ctx) => run(ctx, 'acct', { do: 'petup', u: target(ctx.state).u }, (r) => (r.error ? {} : { note: 'Pet đã lên cấp' })),
       star: (ctx) => { const c = target(ctx.state); return short(ctx, 'xu', A.STAR_COST[c.star - 1]) ? null : run(ctx, 'acct', { do: 'star', u: c.u }, (r) => (r.error ? {} : { note: 'Pet đã lên sao' })); }
@@ -61,12 +62,12 @@
               <div class="muted">${hc.lv >= P.MAX_LEVEL ? 'Đã tối đa cấp 100' : `${num(hc.exp)}/${num(A.need(hc.lv))} EXP, đang ra trận`}</div>
               <div class="pvp-stats">${statRow(st)}</div>
               <div>⚔️ Sức đánh <b>${num(st.atk)}</b>. Khắc <b class="gold">${DM.byId(DM.HEROES, hero.beats).el}</b>, bị <b class="warn">${by.el}</b> khắc.</div>
-              <div><b class="gold">Tháp, ${kit.ult}:</b> ${kit.ultText}. ${kit.trait}</div>
-              <div><b class="gold">P2P:</b> ${P.ULT[hero.id].text}</div>
+              <div><b class="gold">Nét riêng trong tháp:</b> ${kit.trait}</div>
             </div>
           </div>
+          <div class="panel kit-panel">${DM.ui.kitBox(hero.id, s.kits, `Tháp: ${kit.ultText}. P2P: ${P.ULT[hero.id].text}`)}</div>
           ${note(s)}
-          <a class="btn-blue" href="#/trang-bi">👕 Tủ đồ, trang bị (${A.worn(a).length}/${DM.gear.SLOTS.length})</a>
+          <a class="btn-blue" href="#/trang-bi">👕 Trang bị (${A.worn(a).length}/${DM.gear.SLOTS.length})</a>
           ${petPanel(target(s), s)}
           <div class="panel fee"><b>Đang giúp nông trại</b> (pet đi cùng, đồ đang mặc)${farmLines(A.farm(a)) || '<div class="muted">Chưa có gì. 12 con giáp và quần áo theo hệ đều giúp nông trại.</div>'}</div>
           <h2 class="team__title">Anh hùng</h2>

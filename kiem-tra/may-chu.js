@@ -16,8 +16,8 @@ const test = async (name, f) => { try { await f(); ok++; console.log('  đạt  
 const ADDR = 'G' + 'B'.repeat(55);
 
 async function fight(token, act) {
-  const r = await raw('fight', {}, token), dec = new TextDecoder(); let buf = '', out = [];
-  for await (const c of r.body) { buf += dec.decode(c, { stream: true }); const l = buf.split('\n'); buf = l.pop(); for (const x of l) { const m = JSON.parse(x); if (m.k !== 's') out.push(m); } }
+  const r = await raw('fight', {}, token), dec = new TextDecoder(); let buf = '', out = []; out.snaps = [];
+  for await (const c of r.body) { buf += dec.decode(c, { stream: true }); const l = buf.split('\n'); buf = l.pop(); for (const x of l) { const m = JSON.parse(x); (m.k === 's' ? out.snaps : out).push(m); } }
   return out;
 }
 (async () => {
@@ -57,7 +57,7 @@ async function fight(token, act) {
   await test('bản đồ, hồ sơ công khai, ghé thăm chỉ xem', async () => { await call(t1.token, 'map', { do: 'move', x: 100, y: 200 }); const m = await call(t2.token, 'map', { do: 'move', x: 100, y: 200 }); assert(m.map.others.some((o) => o.id === 'test1')); assert(!m.acct); const v = await call(t2.token, 'look', { do: 'visit', id: 'test1' }); assert(v.visit.farm.plots[0]); assert(!JSON.stringify(v.visit).match(/"hub"|"q"|"food"/)); });
   await test('sau khi khởi động lại, mọi thứ còn nguyên', async () => { const a = (await call(t1.token, 'farm', { do: 'view' })), h = a.acct.hub; await new Promise((r) => setTimeout(r, 700)); await stop(); await start(); t1 = await login({ acc: 'test1' }); t2 = await login({ acc: 'test2' }); assert.equal(t1.acct.hub, h); assert((await call(t1.token, 'farm', { do: 'view' })).farm.plots[0]); assert.equal((await login({ token: me.token })).me.id, me.me.id); assert.equal((await call(t2.token, 'wallet', { do: 'list' })).wd[0].st, 'paid'); assert(fs.readFileSync(path.join(dir, 'so-cai.jsonl'), 'utf8').split('\n').length > 5); });
   await test('hai người thật được ghép với nhau, người mới gặp máy, mỗi trận tính đúng một lần', async () => {
-    const [a, b, c] = await Promise.all([fight(t1.token), fight(t2.token), fight(me.token)]); const ma = a.find((x) => x.k === 'match'), ea = a.filter((x) => x.k === 'end'), eb = b.filter((x) => x.k === 'end'); assert.equal(ea.length, 1); assert.equal(eb.length, 1); assert(ma.f.every((f) => !f.bot)); assert.notEqual(ea[0].win, eb[0].win); assert.equal(ea[0].me.rating, t1.me.rating + ea[0].delta);
+    const [a, b, c] = await Promise.all([fight(t1.token), fight(t2.token), fight(me.token)]); const ma = a.find((x) => x.k === 'match'), ea = a.filter((x) => x.k === 'end'), eb = b.filter((x) => x.k === 'end'); assert.equal(ea.length, 1); assert.equal(eb.length, 1); assert(ma.f.every((f) => !f.bot)); assert.notEqual(ea[0].win, eb[0].win); assert.equal(ea[0].me.rating, t1.me.rating + ea[0].delta); const snaps = a.snaps; assert(snaps.length > 5 && snaps.every((x) => x.f[ma.side].sk && !x.f[1 - ma.side].sk && x.f[1 - ma.side].au === undefined), 'không gửi giờ hồi kỹ năng của đối thủ');
     const mc = c.find((x) => x.k === 'match'); assert(mc.f[1].bot && /^Máy /.test(mc.f[1].name)); assert(Math.abs(mc.f[1].rating - 1000) < 60); const bd = await (await raw('board', {}, me.token)).json(); assert(!bd.players.concat(bd.week).some((x) => /^Máy /.test(x.name))); assert.equal(bd.hist.length, 1); assert(bd.hist[0].bot && bd.hist[0].foe === 'Máy tập luyện'); assert(!JSON.stringify(bd).match(/"x":|"atk"/));
   });
   await stop(); fs.rmSync(dir, { recursive: true, force: true });

@@ -29,6 +29,7 @@
         <div class="muted">Bấm vào thứ đang có để nâng cấp. Đặt tay vào để xem đủ thông số.</div>
         ${s.tab === 'do' ? gears() : `<h2>Anh hùng</h2>${album(DM.HEROES, 'hero')}
         <h2 class="album-pets">12 con giáp</h2><div class="muted">Mỗi con có 5 độ hiếm, chấm sáng là bậc đã có.</div>${album(DM.PETS.filter((p) => p.kind === 'giap'), 'pet')}
+        <h2 class="album-pets">Pet mới</h2>${album(DM.PETS.filter((p) => p.kind === 'moi'), 'pet')}
         <h2 class="album-pets">Pet đặc biệt</h2>${album(DM.PETS.filter((p) => p.kind === 'db'), 'pet')}
         <h2 class="album-pets">Pet mùa đầu</h2>${album(DM.PETS.filter((p) => p.kind === 'co'), 'pet')}`}
       </div>`)}

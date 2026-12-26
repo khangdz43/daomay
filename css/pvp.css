@@ -2,8 +2,6 @@
 .screen--dau-truong { background: radial-gradient(circle at 50% 30%, #5A1F4E 0%, var(--night) 66%); }
 .screen--bxh { background: radial-gradient(circle at 50% 0%, #6A4A18 0%, var(--night) 56%); }
 
-.island-arena { position: absolute; left: 14px; top: 372px; padding: 0 12px; font-size: 15px; background: linear-gradient(180deg, #A8324A, #5A1630); }
-.island-board { position: absolute; right: 14px; top: 372px; padding: 0 12px; font-size: 15px; }
 
 /* ---------- Sảnh ---------- */
 .arena-lobby { gap: 10px; }

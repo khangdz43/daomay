@@ -78,7 +78,7 @@
 
         /* tinh thể */
         let best = null;
-        for (const g of drops) { const y = L.height(g.x, g.z), d = hypot(g.x - me.x, g.z - me.z); put('ngoc-' + g.k, g.x, y + 0.25 + sin(t * 2 + g.x) * 0.12, g.z, 1.15, t * 1.4 + g.x); put('cot-' + g.k, g.x, y, g.z, 1, 0, 0, t, 0.9 + 0.1 * sin(t * 3 + g.z)); if (d < 1.7 && !g.full && (!best || d < best.d)) best = { ...g, d }; }
+        for (const g of drops) { const y = L.height(g.x, g.z), d = hypot(g.x - me.x, g.z - me.z); const up = y + 0.25 + sin(t * 2 + g.x) * 0.12; put('ngoc-' + g.k, g.x, up, g.z, 1.3, t * 1.4 + g.x); if (d < 70) for (let q = 0; q < 5; q++) { const a = q * 2.4 + g.x + t * 0.5, w = sin(t * (2.6 + q * 0.55) + q * 1.9 + g.z); if (w > 0.1) put('lap-' + g.k, g.x + sin(a) * (0.24 + q * 0.07), up + 0.3 + ((q * 0.618) % 1) * 1.05, g.z + cos(a) * (0.24 + q * 0.07), w * (q % 2 ? 0.85 : 1.35), t * 0.8 + q); } put('cot-' + g.k, g.x, y, g.z, 1, 0, 0, t, 0.9 + 0.1 * sin(t * 3 + g.z)); if (d < 1.7 && !g.full && (!best || d < best.d)) best = { ...g, d }; }
         if (best && t - asked > 0.7) { asked = t; onGem(best.id); }
         const target = feet.target; if (target) put('dich', target.x, L.height(target.x, target.z), target.z, 0.8 + 0.1 * sin(t * 6));
 

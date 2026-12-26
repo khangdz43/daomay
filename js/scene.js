@@ -20,7 +20,7 @@
 
   const images = {};
   const image = (name) => {
-    if (!images[name]) { const own = name.startsWith('hero-') && DM.m3 && DM.m3.face(name.slice(5), DM.net.team().look).canvas; if (own) { images[name] = own; return own; } images[name] = new Image(); const it = /^(hero|pet)-/.test(name) && [...DM.HEROES, ...DM.PETS].find((x) => name === (DM.HEROES.includes(x) ? 'hero-' : 'pet-') + x.id); images[name].src = it ? it.src : `assets/${name}.webp`; }
+    if (!images[name]) { const own = name.startsWith('hero-') && DM.m3 && DM.m3.face(name.slice(5), DM.net.team().look).canvas; if (own) { images[name] = own; return own; } images[name] = new Image(); const it = /^(hero|pet)-/.test(name) && [...DM.HEROES, ...DM.PETS].find((x) => name === (DM.HEROES.includes(x) ? 'hero-' : 'pet-') + x.id); images[name].src = it ? it.src : DM.tang.pic(name); }
     return images[name];
   };
   const loaded = (im) => im.nodeName === 'CANVAS' || (im.complete && im.naturalWidth > 0), wide = (im) => im.naturalWidth || im.width, tall = (im) => im.naturalHeight || im.height;
@@ -43,6 +43,17 @@
     return (baked[key] = { im: make(false), white: make(true), w: wide(im), h: tall(im) });
   }
 
+  // Nền tháp nhuộm màu theo vùng, vẽ sẵn một lần ở nửa cỡ.
+  const walls = {};
+  function wall(im, hue) {
+    if (!hue) return im;
+    if (walls[hue]) return walls[hue];
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    if (!('filter' in g)) return im;
+    c.width = 410; c.height = 872; g.filter = `hue-rotate(${hue}deg)`; g.drawImage(im, 0, 0, 410, 872);
+    return (walls[hue] = c);
+  }
+
   const glows = {};
   function glow(color) {
     if (glows[color]) return glows[color];
@@ -58,7 +69,7 @@
     // Đồ mặc có thể đã đổi từ lượt trước, nên vẽ lại ảnh anh hùng.
     for (const box of [images, baked]) for (const k of Object.keys(box)) if (k.startsWith('hero-')) delete box[k];
     // Tải trước để địch không hiện trễ khi vào tầng mới.
-    [...DM.battle.FOES.map((f) => f.src), 'hero-' + DM.net.team().hero, 'pet-' + DM.net.team().pet, 'bg-thap'].forEach(image);
+    [...Object.values(DM.tang.ART), 'hero-' + DM.net.team().hero, 'pet-' + DM.net.team().pet, 'bg-thap'].forEach(image);
     const g = canvas.getContext('2d'), fx = DM.fx(g);
     let who = null; // trận đang vẽ
     let t = 0, shake = 0, flash = 0, flashColor = '#fff', bolt = 0;
@@ -67,7 +78,7 @@
     const hero = { lunge: 0, back: 0, white: 0, dodge: 0, guard: 0, hp: 1 };
     const pet = { lunge: 0 };
     const foe = { strike: 0, back: 0, white: 0, enter: 1, dead: 0, hp: 1 };
-    let cine = null, banner = null;
+    let cine = null, banner = null, place = 0; // place: tầng đang chọn lúc chưa vào trận
 
     const add = (p) => { if (parts.length > 240) parts.shift(); parts.push({ life: 0.5, max: p.life || 0.5, g: 0, s: 3, ...p }); };
     function burst(x, y, color, n, power = 160, extra = {}) {
@@ -87,7 +98,8 @@
     const on = {
       enter: (e, b) => {
         Object.assign(foe, { enter: 0, dead: 0, strike: 0, white: 0, hp: 1 });
-        say(b.foe.name, b.foe.boss ? '#FF8E7A' : '#FFE18A', b.foe.boss ? 'TRÙM' : e.elite ? 'Tinh anh' : `Tầng ${b.floor + 1}`);
+        const k = b.foe.trait && DM.tang.TRAITS[b.foe.trait];
+        say(b.foe.name, b.foe.boss ? '#FF8E7A' : '#FFE18A', [b.floor % 10 === 0 && b.floor ? 'Vùng mới: ' + DM.tang.zoneAt(b.floor).name : b.foe.boss ? 'TRÙM' : e.elite ? 'Tinh anh' : `Tầng ${b.floor + 1}`, k && `${k.icon} ${k.name}`].filter(Boolean).join(' · '));
       },
       hit: (e) => {
         const y = 500 + rand(-26, 26), x = FX + rand(-28, 28);
@@ -96,10 +108,11 @@
         foe.back = Math.max(foe.back, e.crit ? 14 : e.src === 'tap' ? 9 : 6);
         if (e.src === 'auto') { hero.lunge = 1; fx.hit(who.hero, HX + 40, FX, 530); }
         if (e.src === 'pet') { pet.lunge = 1; fx.pet(who.pet, 60, 590, FX, 530); burst(x, y, '#FFA0D0', 5, 130); }
+        if (e.src === 'skill') { jolt(4); arc(FX, 525, who.kit.color, 1, 96); }
         if (e.src === 'counter') { hero.lunge = 1; fx.hit(who.hero, HX + 40, FX, 515); arc(FX - 10, 520, '#9FF6FF', -1, 92); }
         if (e.src === 'tap') { burst(x, y, '#FFE18A', 6, 190); jolt(3); }
         burst(x, y, e.crit ? '#FFD25E' : '#FFFFFF', e.crit ? 12 : 4, e.crit ? 230 : 140);
-        text(x, y - 60, e.crit ? e.n + '!' : e.n, e.crit ? '#FFD25E' : e.src === 'pet' ? '#FFB9DE' : e.src === 'counter' ? '#9FF6FF' : '#FFFFFF', e.crit ? 36 : 25);
+        text(x, y - 60, e.crit ? e.n + '!' : e.n, e.crit ? '#FFD25E' : e.src === 'pet' ? '#FFB9DE' : e.src === 'counter' ? '#9FF6FF' : e.src === 'skill' ? who.kit.color : '#FFFFFF', e.crit ? 36 : e.src === 'skill' ? 33 : 25);
         if (e.crit) { jolt(5); fx.crit(FX, 520); }
       },
       parry: (e) => {
@@ -114,6 +127,7 @@
         if (e.n) text(HX, 440, '-' + e.n, '#FF8E86', e.chip ? 20 : 34); else text(HX, 440, 'Khiên!', '#8FC4FF', 24);
       },
       whiff: (e) => text(HX + 14, 432, e.why === 'wrong' ? 'Sai đòn!' : 'Sớm quá!', '#C7D2EE', 20, 0.6),
+      skill: (e, b) => { const k = DM.pvp.SKILLS[b.hero][e.n]; fx.skill(b.hero, k, HX, FX, GROUND); text(HX + 34, 370, k.name, b.kit.color, 24, 0.95); if (k.x) hero.lunge = 1.2; else ring(HX, 540, b.kit.color, 120, 0.4); },
       heal: (e) => { text(HX - 8, 470, '+' + e.n, '#9BF0A8', 22); fx.heal(HX, GROUND); for (let i = 0; i < 8; i++) add({ x: HX + rand(-40, 40), y: rand(540, 620), vx: 0, vy: rand(-90, -40), color: '#9BF0A8', s: rand(2, 4), life: 0.8 }); },
       break: () => { say('PHÁ THẾ!', '#FFE18A', 'Chạm liên tục vào địch'); ring(FX, 530, '#FFE18A', 190, 0.5, 14); burst(FX, 530, '#FFD25E', 34, 360, { g: 380 }); light(0.4); jolt(12); },
       ready: () => { ring(HX, 540, '#FFD25E', 110, 0.5); burst(HX, 560, '#FFD25E', 14, 150); },
@@ -152,12 +166,14 @@
 
     function backdrop(b) {
       const im = image('bg-thap'), sway = calm.matches ? 0 : Math.sin(t * 0.25) * 5;
-      if (loaded(im)) g.drawImage(im, -10 + sway, -14, W + 20, H + 28);
-      const n = b ? b.floor % 10 : 0, boss = b && b.foe.boss;
-      const tint = boss ? 'rgba(60,6,30,0.42)' : n > 5 ? 'rgba(8,20,70,0.38)' : null;
+      const zone = DM.tang.zoneAt(b ? b.floor : place);
+      if (loaded(im)) g.drawImage(wall(im, zone.hue), -10 + sway, -14, W + 20, H + 28);
+      const boss = b && b.foe.boss, tint = zone.tint || (b && b.floor > 5 ? 'rgba(8,20,70,0.38)' : null), storm = zone.air === 'set' || (b && b.floor === 9);
       if (tint) { g.fillStyle = tint; g.fillRect(0, 0, W, H); }
-      if (n === 9 && !calm.matches) {
-        if (Math.random() < 0.006) bolt = 0.2;
+      if (boss) { g.fillStyle = 'rgba(60,6,30,0.3)'; g.fillRect(0, 0, W, H); }
+      if (!calm.matches) AIR[zone.air]?.();
+      if ((storm || zone.air === 'mua') && !calm.matches) {
+        if (storm && Math.random() < 0.006) bolt = 0.2;
         if (bolt > 0) { g.fillStyle = `rgba(200,215,255,${bolt})`; g.fillRect(0, 0, W, H); }
         g.strokeStyle = 'rgba(190,215,255,0.28)'; g.lineWidth = 1; g.beginPath();
         for (let i = 0; i < 46; i++) { const x = (i * 71 + t * 130) % (W + 60) - 30, y = (i * 137 + t * 900) % H; g.moveTo(x, y); g.lineTo(x + 4, y + 20); }
@@ -171,6 +187,18 @@
         lightAt(m.x + Math.sin(t * 0.8 + m.p) * 14, y, m.s * 5, '#FFE18A', 0.32 + 0.28 * Math.sin(t * 2 + m.p));
       }
     }
+
+    // Không khí riêng của từng vùng, chỉ vẽ cho đẹp.
+    const drift = (n, f) => { for (let i = 0; i < n; i++) f(i, (i * 73.7) % W, (i * 131.3) % H); };
+    const AIR = {
+      la: () => drift(12, (i, x, y) => { const yy = (y + t * (26 + (i % 5) * 7)) % H, xx = (x + Math.sin(t + i) * 34 + W) % W; g.save(); g.translate(xx, yy); g.rotate(t * 1.4 + i); g.globalAlpha = 0.7; g.fillStyle = i % 3 ? '#7EC85A' : '#C9E27A'; g.beginPath(); g.ellipse(0, 0, 8, 3.4, 0, 0, TAU); g.fill(); g.restore(); }),
+      bui: () => drift(26, (i, x, y) => { g.globalAlpha = 0.25 + 0.2 * Math.sin(t * 2 + i); g.fillStyle = '#E8C99A'; g.fillRect((x + t * 9 * (1 + (i % 3))) % W, y, 2.5, 2.5); g.globalAlpha = 1; }),
+      tro: () => drift(24, (i, x, y) => { const yy = H - ((y + t * (50 + (i % 6) * 14)) % H); g.globalAlpha = 0.5 + 0.4 * Math.sin(t * 6 + i); g.fillStyle = i % 3 ? '#FF8A3D' : '#FFE18A'; g.beginPath(); g.arc((x + Math.sin(t * 1.3 + i) * 20 + W) % W, yy, 1.6 + (i % 3), 0, TAU); g.fill(); g.globalAlpha = 1; }),
+      vang: () => drift(16, (i, x, y) => { const k = Math.max(0, Math.sin(t * 1.8 + i * 1.7)); g.save(); g.translate(x, 200 + y * 0.6); g.globalAlpha = k * 0.8; g.fillStyle = '#FFE18A'; g.beginPath(); for (let j = 0; j < 8; j++) { const r = j % 2 ? 1.6 : 7 * k + 1, a = j / 8 * TAU; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.restore(); }),
+      suong: () => drift(5, (i, x) => lightAt((x * 1.7 + t * (8 + i * 3)) % (W + 240) - 120, 600 - i * 46, 130, i % 2 ? '#8E7BD8' : '#6FD0C8', 0.16)),
+      tuyet: () => drift(38, (i, x, y) => { g.globalAlpha = 0.75; g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc((x + Math.sin(t * 0.9 + i) * 24 + W) % W, (y + t * (34 + (i % 5) * 13)) % H, 1.3 + (i % 3) * 0.9, 0, TAU); g.fill(); g.globalAlpha = 1; }),
+      sao: () => drift(30, (i, x, y) => { g.globalAlpha = 0.3 + 0.6 * Math.abs(Math.sin(t * 1.1 + i)); g.fillStyle = i % 4 ? '#FFFFFF' : '#C8B4FF'; g.beginPath(); g.arc(x, y * 0.62, 1 + (i % 3) * 0.7, 0, TAU); g.fill(); g.globalAlpha = 1; })
+    };
 
     function telegraph(b) {
       const a = b.foe.atk;
@@ -213,6 +241,9 @@
       bar(18, 104, 168, 12, b.hp / b.maxHp, hero.hp, low ? ['#D8333F', '#FF8E7A'] : ['#2FA866', '#9BF0A8']);
       if (b.shield >= 1) { g.fillStyle = 'rgba(143,196,255,0.9)'; g.beginPath(); g.roundRect(18, 119, 168 * clamp(b.shield / b.maxHp), 4, 2); g.fill(); }
       bar(204, 104, 168, 12, f.hp / f.maxHp, foe.hp, ['#D8333F', '#FF9C6B']);
+      if (f.sh >= 1) { g.fillStyle = 'rgba(200,170,255,0.95)'; g.beginPath(); g.roundRect(204, 104, 168 * clamp(f.sh / f.shMax), 12, 6); g.fill(); }
+      const marks = [[b.haste, '💨'], [b.might, '😤'], [b.weak, '☁️'], [b.vul, '🔱'], [b.slow, '❄️'], [b.dot.t, b.hero === 'moc' ? '🌵' : '🔥'], [b.venom.t, '☠️']].filter((m) => m[0] > 0);
+      marks.forEach((m, i) => { g.font = '15px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(m[1], FX + (i - (marks.length - 1) / 2) * 24, 647); });
       bar(204, 122, 168, 5, f.stun > 0 ? f.stun / 4.3 : f.brk / f.breakMax, 0, ['#E9BC5B', '#FFF0B8']);
       if (b.combo > 1) {
         const s = 1 + clamp(hero.guard + hero.dodge) * 0.18;
@@ -327,6 +358,6 @@
       }
     }
 
-    return { draw, ult, on: (e, b) => { who = b; if (on[e.k]) on[e.k](e, b); }, charging: () => !!cine && !cine.boom };
+    return { at: (floor) => { place = floor; }, draw, ult, on: (e, b) => { who = b; if (on[e.k]) on[e.k](e, b); }, charging: () => !!cine && !cine.boom };
   };
 })();

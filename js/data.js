@@ -10,11 +10,11 @@ DM.HERO_PRICE = 1000; // chỉ anh hùng và Trứng Bí Ẩn tính bằng H, m�
 // `beats` là hệ bị khắc. Màu từng hệ nằm trong css/ngu-hanh.css (.tier-kim, ...).
 // Ảnh thẻ (assets/the-*.webp) chụp từ mô hình trong js/nhan-vat-3d.js và js/con-vat-3d.js.
 DM.HEROES = [
-  { id: 'van', name: 'Kim', old: 'Vân', el: 'Kim', tier: 'kim', beats: 'moc', color: '#FFE9A8', src: 'assets/the-van.webp', price: DM.HERO_PRICE, about: 'Sát thủ chí mạng, đòn sắc và nhanh' },
-  { id: 'moc', name: 'Mộc', old: 'Mộc', el: 'Mộc', tier: 'moc', beats: 'nguyet', color: '#8BE07A', src: 'assets/the-moc.webp', price: DM.HERO_PRICE, about: 'Bền bỉ, vừa đánh vừa hồi máu' },
+  { id: 'van', name: 'Kim', old: 'Vân', el: 'Kim', tier: 'kim', beats: 'moc', color: '#FFE9A8', src: 'assets/the-van.webp', price: DM.HERO_PRICE, about: 'Chí mạng cao nhất, đòn sắc và nhanh' },
+  { id: 'moc', name: 'Mộc', old: 'Mộc', el: 'Mộc', tier: 'moc', beats: 'nguyet', color: '#8BE07A', src: 'assets/the-moc.webp', price: DM.HERO_PRICE, about: 'Máu dày, vừa đánh vừa hồi máu' },
   { id: 'lam', name: 'Thủy', old: 'Lam', el: 'Thủy', tier: 'thuy', beats: 'hoa', color: '#6CC8FF', src: 'assets/the-lam.webp', price: DM.HERO_PRICE, about: 'Khống chế, làm địch ra đòn chậm' },
-  { id: 'hoa', name: 'Hỏa', old: 'Hỏa', el: 'Hỏa', tier: 'hoa', beats: 'van', color: '#FF8A3D', src: 'assets/the-hoa.webp', price: DM.HERO_PRICE, about: 'Sát thương lớn và thiêu đốt' },
-  { id: 'nguyet', name: 'Thổ', old: 'Nguyệt', el: 'Thổ', tier: 'tho', beats: 'lam', color: '#E0AE62', src: 'assets/the-nguyet.webp', price: DM.HERO_PRICE, about: 'Lì đòn, giảm nửa sát thương sau chiêu' }
+  { id: 'hoa', name: 'Hỏa', old: 'Hỏa', el: 'Hỏa', tier: 'hoa', beats: 'van', color: '#FF8A3D', src: 'assets/the-hoa.webp', price: DM.HERO_PRICE, about: 'Đánh đau nhất và thiêu đốt, máu mỏng' },
+  { id: 'nguyet', name: 'Thổ', old: 'Nguyệt', el: 'Thổ', tier: 'tho', beats: 'lam', color: '#E0AE62', src: 'assets/the-nguyet.webp', price: DM.HERO_PRICE, about: 'Máu và thủ cao nhất, giảm nửa sát thương sau chiêu' }
 ];
 
 // Độ hiếm. id giữ nguyên từ bản cũ vì đã nằm trong dữ liệu và tên lớp CSS.
@@ -38,7 +38,7 @@ DM.FARM = {
 DM.farmText = (f) => Object.entries(f || {}).filter(([, v]) => v).map(([k, v]) => `${DM.FARM[k].icon} ${DM.FARM[k].name} ${(Math.round(v * 10) / 10).toLocaleString('vi-VN')}%`);
 
 // Tên pet dùng tiếng Việt thuần. Mã (id) giữ nguyên nên không mất pet của ai.
-// kind: giap (12 con giáp), db (đặc biệt), co (pet mùa đầu). Con giáp có đủ 5 độ hiếm, độ hiếm nằm trên từng thẻ (`r`);
+// kind: giap (12 con giáp), db (đặc biệt), co (pet mùa đầu), moi (đợt mới). Con giáp có đủ 5 độ hiếm, độ hiếm nằm trên từng thẻ (`r`);
 // `tier` ở đây là độ hiếm của thẻ đời cũ chưa ghi `r`. farm: [lợi ích nông trại riêng, % ở bậc Phổ biến].
 const pet = (id, name, tier, kind, trait, farm) => ({ id, name, tier, kind, src: `assets/the-${id}.webp`, price: DM.rarity(tier).price, exp: DM.rarity(tier).exp, trait, farm });
 DM.PETS = [
@@ -59,7 +59,13 @@ DM.PETS = [
   pet('lan', 'Nghê', 'Legendary', 'db', 'Sừng cát tường'),
   pet('rua-ngoc', 'Rùa', 'Legendary', 'db', 'Mai ngọc xanh'),
   pet('cu-den', 'Cú Đèn', 'Rare', 'co', 'Mắt phát sáng'),
-  pet('cao-lua', 'Cáo Lửa', 'Epic', 'co', 'Đuôi rực lửa')
+  pet('cao-lua', 'Cáo Lửa', 'Epic', 'co', 'Đuôi rực lửa'),
+  pet('tho', 'Thỏ Ngọc', 'Rare', 'moi', 'Tai dài', ['crop', 6]),
+  pet('gau-truc', 'Gấu Trúc', 'Epic', 'moi', 'Bụng tròn', ['feed', 7]),
+  pet('huou-sao', 'Hươu Sao', 'Epic', 'moi', 'Sừng nhánh', ['time', 4]),
+  pet('soi-tuyet', 'Sói Tuyết', 'Legendary', 'moi', 'Lông bạc', ['guard', 10]),
+  pet('su-tu', 'Sư Tử', 'Legendary', 'moi', 'Bờm vàng', ['egg', 6]),
+  pet('ky-lan', 'Kỳ Lân', 'Legacy', 'moi', 'Một sừng', ['all', 1.2])
 ];
 
 DM.CROPS = {

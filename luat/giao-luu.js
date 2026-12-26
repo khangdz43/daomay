@@ -7,9 +7,12 @@ const ONLINE = 45e3, TALK = 8e3; // TALK: lời nói trên đầu hiện trong b
 // Chỗ đứng lúc mới ra bản đồ: vòng quanh quảng trường, mỗi người một góc cố định để không chồng lên nhau.
 const home = (id) => { const a = crypto.createHash('sha1').update(id).digest()[0] / 256 * Math.PI * 2; return L.fix(L.unit(Math.cos(a) * 7), L.unit(Math.sin(a) * 7)); };
 
-module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
+module.exports = ({ players, book, now, farm, test, dan = null, rng = Math.random }) => {
+  // Người chơi hoặc dân làng. Dân làng chỉ có ở đây, không nằm trong players.
+  const who = (id) => (Object.hasOwn(players, id) ? players[id] : dan && dan.get(id)) || null, isDan = (id) => !Object.hasOwn(players, id) && !!who(id);
+  const chOf = (id) => (at.has(id) ? at.get(id).ch : isDan(id) ? dan.where(id) : 0), extra = (ch, real) => (dan && ch ? dan.count(ch, real) : 0);
   const at = new Map(), rate = new Map(), last = new Map(), said = []; let saidNo = 0; // at: id -> { x, y, t, ch }, last: kênh đứng lần trước
-  const get = (id) => (typeof id === 'string' && Object.hasOwn(players, id) ? players[id] : fail('Không có người chơi này'));
+  const get = (id) => (typeof id === 'string' && who(id)) || fail('Không có người chơi này');
   const online = () => { const t = now(); for (const [id, q] of at) if (t - q.t > ONLINE) at.delete(id); return at.size; };
   /* ---------- Kênh ---------- */
   const crowd = () => { const n = {}; for (const q of at.values()) n[q.ch] = (n[q.ch] || 0) + 1; return n; };
@@ -20,7 +23,7 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
     return all.find((c) => (n[c] || 0) < KENH.SOFT) || all.sort((a, b) => (n[a] || 0) - (n[b] || 0) || a - b)[0];
   }
   // Danh sách để chọn: các kênh đang có người, kèm một kênh trống kế tiếp.
-  function channels() { const n = crowd(), used = Object.keys(n).map(Number), free = [...Array(KENH.MAX)].map((_, i) => i + 1).find((c) => !n[c]); return [...used, ...(free ? [free] : [])].sort((a, b) => a - b).map((c) => ({ ch: c, n: n[c] || 0, full: (n[c] || 0) >= KENH.FULL })); }
+  function channels() { const n = crowd(), used = Object.keys(n).map(Number), free = [...Array(KENH.MAX)].map((_, i) => i + 1).find((c) => !n[c]); return [...used, ...(free ? [free] : [])].sort((a, b) => a - b).map((c) => ({ ch: c, n: (n[c] || 0) + extra(c, n[c] || 0), full: (n[c] || 0) >= KENH.FULL })); }
   function change(id, ch) {
     const q = at.get(id);
     if (!q) fail('Hãy vào bản đồ trước');
@@ -36,7 +39,7 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
     if (list.length >= max) fail('Bạn thao tác nhanh quá, chờ một chút nhé');
     list.push(t); rate.set(k, list);
   }
-  const blocked = (a, b) => players[a].soc.bl.includes(b) || players[b].soc.bl.includes(a);
+  const blocked = (a, b) => who(a).soc.bl.includes(b) || who(b).soc.bl.includes(a);
 
   /* ---------- Hồ sơ công khai ---------- */
   // Chỉ có tên đồ, độ hiếm và sao. Không có chỉ số, độ tốt `q`, số dư hay kho đồ.
@@ -45,10 +48,10 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
     return {
       id, name: p.name, hero: t.hero, level: t.level, pet: t.pet, petTier: pc ? A.tierOf(pc) : 'Common', star: t.star, petLv: pc ? pc.lv : 1, look: t.look, house: p.farm.house, tier: P.tier(p.rating).name,
       gear: A.worn(p.acct).map((g) => { const x = G.info(g.g); return { slot: x.slot, name: x.name, tier: x.tier, star: g.s }; }),
-      friend: me.fr.includes(id), asked: p.soc.req.includes(viewer), asking: me.req.includes(id), blocked: me.bl.includes(id), online: at.has(id), ch: at.has(id) ? at.get(id).ch : 0
+      friend: me.fr.includes(id), asked: p.soc.req.includes(viewer), asking: me.req.includes(id), blocked: me.bl.includes(id), online: !!chOf(id), ch: chOf(id)
     };
   }
-  const visit = (id, viewer) => { get(id); if (blocked(id, viewer)) fail('Không ghé thăm được người này'); return { who: card(id, viewer), farm: farm.peek(id) }; };
+  const visit = (id, viewer) => { get(id); if (blocked(id, viewer)) fail('Không ghé thăm được người này'); return { who: card(id, viewer), farm: isDan(id) ? dan.farm(id) : farm.peek(id) }; };
 
   /* ---------- Bạn bè ---------- */
   const drop = (list, id) => { const i = list.indexOf(id); if (i >= 0) list.splice(i, 1); };
@@ -74,7 +77,7 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
     },
     deny(id, to) { drop(players[id].soc.req, to); return 'Đã bỏ lời mời'; },
     unfriend(id, to) { drop(players[id].soc.fr, to); drop(get(to).soc.fr, id); return 'Đã hủy kết bạn'; },
-    block(id, to) { if (id === to) fail('Không thể tự chặn'); acts.unfriend(id, to); const me = players[id].soc; drop(me.req, to); drop(players[to].soc.req, id); if (!me.bl.includes(to)) me.bl.push(to); return 'Đã chặn'; },
+    block(id, to) { if (id === to) fail('Không thể tự chặn'); acts.unfriend(id, to); const me = players[id].soc; drop(me.req, to); drop(get(to).soc.req, id); if (!me.bl.includes(to)) me.bl.push(to); return 'Đã chặn'; },
     unblock(id, to) { drop(players[id].soc.bl, to); return 'Đã bỏ chặn'; },
     mute(id) { const me = players[id].soc; me.mute = !me.mute; return me.mute ? 'Đã tắt tin nhắn từ mọi người' : 'Đã bật lại tin nhắn'; },
     report(id, to, body) {
@@ -101,7 +104,7 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
       return '';
     }
   };
-  const brief = (id) => { const a = players[id].acct, t = A.team(a); return { hero: t.hero, level: t.level, look: t.look, pet: t.pet, petLv: t.x.plv || 1, petTier: t.x.pr }; };
+  const brief = (id) => { const a = who(id).acct, t = A.team(a); return { hero: t.hero, level: t.level, look: t.look, pet: t.pet, petLv: t.x.plv || 1, petTier: t.x.pr }; };
   const key = (a, b) => [a, b].sort().join('|');
   function social(id, body) {
     if (body.do === 'list' || body.do === 'chat') return '';
@@ -115,7 +118,7 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
     return list.map((m) => ({ mine: m.by === id, at: m.at, text: m.text }));
   }
   function friends(id) {
-    const me = players[id], brief = (x) => players[x] && { id: x, name: players[x].name, hero: A.team(players[x].acct).hero, level: A.team(players[x].acct).level, look: A.team(players[x].acct).look, online: at.has(x) };
+    const me = players[id], brief = (x) => who(x) && { id: x, name: who(x).name, hero: A.team(who(x).acct).hero, level: A.team(who(x).acct).level, look: A.team(who(x).acct).look, online: !!chOf(x) };
     const talks = Object.entries(book.msgs).filter(([k]) => k.split('|').includes(id)).map(([k, l]) => { const to = k.split('|').find((x) => x !== id), last = l[l.length - 1]; return last && { ...brief(to), last: last.text, at: last.at, unread: last.by !== id && last.at > ((me.read || {})[to] || 0) }; }).filter((x) => x && x.id && !me.soc.bl.includes(x.id)).sort((a, b) => b.at - a.at);
     return { friends: me.soc.fr.map(brief).filter(Boolean), asks: me.soc.req.map(brief).filter(Boolean), blocks: me.soc.bl.map(brief).filter(Boolean), talks, mute: me.soc.mute };
   }
@@ -188,7 +191,7 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
     return '';
   }
   // Lời nói gần đây trong kênh, chỉ giữ trong bộ nhớ. since: số thứ tự đã nhận, để không gửi lại.
-  const heard = (id, ch, since) => (players[id].soc.mute ? [] : said.filter((m) => m.n > since && m.ch === ch && now() - m.at < CHAT.LOG_AGE && players[m.by] && !blocked(id, m.by)).slice(-CHAT.LOG).map((m) => ({ n: m.n, id: m.by, mine: m.by === id, name: players[m.by].name, at: m.at, text: m.text })));
+  const heard = (id, ch, since) => (players[id].soc.mute ? [] : said.filter((m) => m.n > since && m.ch === ch && now() - m.at < CHAT.LOG_AGE && who(m.by) && !blocked(id, m.by)).slice(-CHAT.LOG).map((m) => ({ n: m.n, id: m.by, mine: m.by === id, name: who(m.by).name, at: m.at, text: m.text })));
   const talk = (q) => (q.say && now() - q.said < TALK ? { say: q.say, said: q.said } : {});
   function map(id, body) {
     if (!['move', 'pick', 'say', 'kenh'].includes(body.do)) fail('Không hiểu yêu cầu');
@@ -199,7 +202,10 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
   function scene(id, since) {
     const s = hunt(), me = at.get(id) || { ...home(id), ch: 0 }, e = pile(id), h = book.hunt;
     const near = [...at].filter(([x, q]) => x !== id && q.ch === me.ch && !blocked(id, x)).slice(0, 60).map(([x, q]) => ({ id: x, name: players[x].name, ...brief(x), x: Math.round(q.x), y: Math.round(q.y), ...(players[id].soc.mute ? {} : talk(q)) }));
-    return { me: { x: Math.round(me.x), y: Math.round(me.y), ...talk(me) }, online: online(), ch: me.ch, chans: channels(), others: near, talk: heard(id, me.ch, Number(since) || 0), hunt: { ...s, now: now(), items: e ? e.items : [], got: h ? h.got[id] || {} : {}, cap: e ? Object.fromEntries(Object.keys(e.made).map((k) => [k, capOf(k, e)])) : {}, hours: SAN.HOURS } };
+    const real = me.ch ? crowd()[me.ch] || 0 : 0;
+    if (dan && me.ch) for (const q of dan.list(me.ch, real, (by, text) => { said.push({ n: ++saidNo, by, ch: me.ch, at: now(), text }); if (said.length > CHAT.LOG * KENH.MAX) said.shift(); })) if (near.length < 60 && !blocked(id, q.id)) near.push({ id: q.id, name: who(q.id).name, ...brief(q.id), x: q.x, y: q.y, ...(players[id].soc.mute ? {} : talk(q)) });
+    const chans = channels();
+    return { me: { x: Math.round(me.x), y: Math.round(me.y), ...talk(me) }, online: online() + (dan ? chans.reduce((n, c) => n + c.n, 0) - Object.values(crowd()).reduce((n, c) => n + c, 0) : 0), ch: me.ch, chans, others: near, talk: heard(id, me.ch, Number(since) || 0), hunt: { ...s, now: now(), items: e ? e.items : [], got: h ? h.got[id] || {} : {}, cap: e ? Object.fromEntries(Object.keys(e.made).map((k) => [k, capOf(k, e)])) : {}, hours: SAN.HOURS } };
   }
-  return { card, visit, social, chat, friends, map, scene, hunt, slot, target, online, at };
+  return { nameOf: (id) => (who(id) || {}).name, card, visit, social, chat, friends, map, scene, hunt, slot, target, online, at };
 };

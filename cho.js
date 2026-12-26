@@ -77,7 +77,7 @@ module.exports = ({ players, book, now }) => {
   // Lấy hàng khỏi kho người bán để giữ chỗ.
   function hold(pid, item, u, n) {
     const a = acct(pid), kind = kindOf(item);
-    if (!single(kind)) { if (stock(a, item) < n) fail(`Kho chỉ còn ${stock(a, item)} ${nameOf(item)}`); addStock(a, item, -n); return null; }
+    if (!single(kind)) { if (stock(a, item) < n) A.miss(`Kho chỉ còn ${stock(a, item)} ${nameOf(item)}`, item, n - stock(a, item)); addStock(a, item, -n); return null; }
     const x = sellable(pid, item, u), list = kind === 'gear' ? a.gear : a.cards;
     list.splice(list.indexOf(x), 1);
     return x;
