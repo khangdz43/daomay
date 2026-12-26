@@ -6,12 +6,12 @@ DM.arena = (canvas, cards, side) => {
   const spot = (i) => (i === side ? 0 : 1); // chỗ ngồi -> bên trái (0) hay phải (1)
   const who = [0, 1].map((p) => {
     const c = cards[p === 0 ? side : 1 - side];
-    return { c, x: p ? 292 : 98, dir: p ? -1 : 1, hero: img(DM.byId(DM.HEROES, c.hero).src), pet: img(DM.byId(DM.PETS, c.pet).src), hp: c.hp, shown: c.hp, lag: c.hp, ch: 0, n: 0, lunge: 0, flash: 0, shake: 0, st: {}, color: COLORS[c.hero] };
+    return { c, x: p ? 292 : 98, dir: p ? -1 : 1, hero: (DM.m3 && DM.m3.face(c.hero, c.look).canvas) || img(DM.byId(DM.HEROES, c.hero).src), pet: img(DM.byId(DM.PETS, c.pet).src), hp: c.hp, shown: c.hp, lag: c.hp, ch: 0, n: 0, lunge: 0, flash: 0, shake: 0, st: {}, color: COLORS[c.hero] };
   });
   const parts = [], texts = [];
   let t = -2.4, clock = 0, jolt = 0, light = 0, winner = -1, banner = null;
 
-  const ok = (i) => i.complete && i.naturalWidth;
+  const ok = (i) => i.nodeName === 'CANVAS' || (i.complete && i.naturalWidth);
   const burst = (x, y, color, n, v) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = v * (0.3 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.55, color, r: 2 + Math.random() * 4 }); } };
   const text = (x, y, s, color, size) => {
     for (const q of texts) if (Math.abs(q.x - x) < 60) q.y -= size * 0.85; // số cũ nhường chỗ cho số mới
@@ -55,11 +55,11 @@ DM.arena = (canvas, cards, side) => {
     g.fillStyle = 'rgba(10,5,25,.45)'; g.beginPath(); g.ellipse(w.x, FEET, 66, 13, 0, 0, 7); g.fill();
     if (ok(w.pet)) { g.save(); g.translate(w.x - w.dir * 58, FEET + 14); g.scale(w.dir, 1); g.globalAlpha = lost ? 0.4 : 1; g.drawImage(w.pet, -36, -66 + Math.abs(Math.sin(clock * 4 + p)) * -7, 72, 66); g.restore(); }
     // Hào quang theo hệ
-    { const q = g.createRadialGradient(x, 556, 20, x, 556, 104); q.addColorStop(0, w.color + '99'); q.addColorStop(1, w.color + '00'); g.fillStyle = q; g.beginPath(); g.arc(x, 556, 104, 0, 7); g.fill(); }
+    if (!lost) fx.halo(x, FEET, w.color, clock + p, w.ch >= 100 ? 1 : 0.75);
     if (w.st.c) { g.fillStyle = w.color; g.globalAlpha = 0.35 + 0.25 * Math.sin(clock * 30); g.beginPath(); g.arc(x, 560, 96, 0, 7); g.fill(); g.globalAlpha = 1; }
     g.save(); g.translate(x, FEET); g.scale(w.dir, 1); if (lost) { g.rotate(-1.2); g.globalAlpha = 0.6; }
     if (w.flash > 0.4) g.filter = 'brightness(1.9)';
-    if (ok(w.hero)) g.drawImage(w.hero, -75, -170 + bob * 0.5, 150, 171 - bob * 0.5);
+    if (ok(w.hero)) g.drawImage(w.hero, -84, -190 + bob * 0.5, 168, 191 - bob * 0.5);
     g.restore();
     if (w.st.g || w.st.sf) { g.lineWidth = 5; g.strokeStyle = w.st.g ? '#A9D4FF' : '#FFFFFF'; g.globalAlpha = 0.9; g.beginPath(); g.arc(x, 556, 92, 0, 7); g.stroke(); g.globalAlpha = 0.18; g.fillStyle = g.strokeStyle; g.fill(); g.globalAlpha = 1; }
     if (w.st.bu && Math.random() < 0.5) parts.push({ x: x + Math.random() * 80 - 40, y: 610, vx: 0, vy: -130, life: 0.6, color: '#FF8A3D', r: 5 });

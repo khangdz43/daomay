@@ -1,7 +1,7 @@
 // Tiến trình người chơi, lưu trên máy này (localStorage). Không chứa Hub hay Pi:
 // số dư thật phải nằm ở máy chủ, vì dữ liệu trong trình duyệt ai cũng sửa được.
 (() => {
-  const TEST = DM.TEST_ACCS[DM.ACC], KEY = 'dao-may-save-1' + (TEST ? ':' + DM.ACC : '');
+  const TEST = DM.TEST_ACCS[DM.ACC], KEY = 'dao-may-save-1' + (TEST || DM.MOI ? ':' + (DM.ACC || DM.MOI) : '');
   const HARVEST_HOURS = 8, HARVEST_MAX = 240;
 
   const QUESTS = [
@@ -16,6 +16,7 @@
     acct: DM.account.fresh(!!TEST), // bản sao để vẽ ngay; có máy chủ thì lấy theo máy chủ
     harvestAt: Date.now() - HARVEST_HOURS * 3600e3,
     pvp: { rating: TEST ? TEST.rating : 1000, win: 0, loss: 0, heroes: {}, pets: {} }, // chỉ dùng khi không có máy chủ
+    seen: [], // các màn người mới đã ghé
     fusions: [], quests: { day: today(), n: {}, claimed: {} }
   });
 
@@ -33,6 +34,7 @@
       try { DM.account.up(base.acct); } catch { base.acct = null; }
       if (!DM.account.valid(base.acct)) base.acct = fresh().acct;
       if (!Array.isArray(base.fusions)) base.fusions = [];
+      if (!Array.isArray(base.seen)) base.seen = [];
     } catch { /* bản lưu hỏng hoặc trình duyệt chặn lưu: chơi từ đầu */ }
     return base;
   }

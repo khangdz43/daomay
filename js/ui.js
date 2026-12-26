@@ -8,16 +8,40 @@ DM.ui = (() => {
 
   const row = (label, value, cls = '') => `<div class="row ${cls}"><span>${label}</span><span>${value}</span></div>`;
 
-  const balance = () => `<div class="balance"><img src="assets/hub.webp" alt="Hub"><span>${num(DM.net.acct().hub)}</span><b class="xu" title="xu">${num(DM.net.acct().xu || 0)} xu</b></div>`;
+  const balance = () => `<a class="balance" href="#/vi?nap" aria-label="Số dư, bấm để nạp"><img src="assets/hub.webp" alt="H"><span>${num(DM.net.acct().hub)}</span><b class="xu" title="xu">${num(DM.net.acct().xu || 0)} xu</b><b class="plus">+</b></a>`;
 
   const header = (title, right = '') => `<header class="header"><h1>${title}</h1>${right}</header>`;
 
   // Chỉ số cộng thêm của một anh hùng hoặc pet, hiện ngay trên thẻ.
-  const buffs = (id, star = 1, next = false, plv = 1) => { const P = DM.pvp, h = DM.account.kindOf(id) === 'hero', b = P.bonus(id, star, plv); if (h) { b.hp = P.BASE.hp; b.def = P.BASE.def; } return `<span class="buffs${next ? ' is-next' : ''}"><i title="Máu">❤️+${num(b.hp)}</i><i title="Thủ">🛡️+${b.def}</i><i title="Tốc đánh, đòn mỗi giây">⚡+${num(b.aspd)}</i><i title="Chí mạng">🎯+${b.crit}%</i></span>`; };
+  const buffs = (id, star = 1, next = false, plv = 1) => { const P = DM.pvp, h = DM.account.kindOf(id) === 'hero', [i, r] = id.split(':'), b = P.bonus(i, star, plv, r); if (h) { b.hp = P.BASE.hp; b.def = P.BASE.def; } return `<span class="buffs${next ? ' is-next' : ''}"><i title="Máu">❤️+${num(b.hp)}</i><i title="Thủ">🛡️+${b.def}</i>${b.atk ? `<i title="Sức đánh">⚔️+${num(b.atk, 1)}</i>` : ''}<i title="Tốc đánh, đòn mỗi giây">⚡+${num(b.aspd)}</i><i title="Chí mạng">🎯+${b.crit}%</i></span>`; };
   const rank = (c) => `${c.lv ? `<small class="lv">Cấp ${c.lv}</small>` : ''}${c.star === undefined ? '' : stars(c.star)}`;
   const stars = (n) => `<small class="stars" aria-label="${n} sao">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></small>`;
   const statRow = (s) => [['❤️', 'Máu', num(s.hp)], ['🛡️', 'Thủ', s.def], ['⚡', 'Tốc đánh', num(s.aspd) + '/giây'], ['🎯', 'Chí mạng', s.crit + '%']].map(([i, k, v]) => `<div><span>${i}</span><b>${v}</b>${k}</div>`).join('');
   const scroll = (html, cls = '') => `<div class="scroll ${cls}">${html}</div>`;
+
+  /* ---------- Thiếu tiền thì mời đổi hoặc nạp ---------- */
+  const UNIT = { hub: 'H', xu: 'xu' };
+  // Kiểm tra trước khi mở bảng mua. Trả về true nếu thiếu và đã hiện lời mời nạp.
+  function short(ctx, cur, price) { const have = DM.net.acct()[cur]; if (have >= price) return false; DM.sound.play('whiff'); ctx.set({ lack: { cur, n: price - have }, note: '' }); return true; }
+  function lackSheet({ lack: l, busy }) {
+    const a = DM.net.acct(), n = Math.ceil(l.n), can = l.cur === 'xu' && a.hub >= n, pi = Math.max(0.1, Math.ceil(n * 100 / DM.HUB_PER_PI) / 100);
+    return `<div class="sheet" data-key="lack"><div class="panel sheet__box rise"><h2>Bạn còn thiếu ${num(l.n)} ${UNIT[l.cur]}</h2>
+      ${row('Đang có', `${num(a.hub)} H, ${num(a.xu)} xu`)}${row('Nạp bằng Pi', `${num(pi)} Pi = ${num(pi * DM.HUB_PER_PI)} ${UNIT[l.cur]}`)}
+      ${can ? `<button class="btn-blue" data-act="lackSwap"${busy ? ' disabled' : ''}>Đổi ${num(n)} H thành ${num(n)} xu</button>` : ''}
+      <div class="sheet__btns"><button class="btn-blue" data-act="lackClose">Để sau</button><a class="btn-gold" href="#/vi?nap=${l.cur}&pi=${pi}">Nạp ${UNIT[l.cur]} bằng Pi</a></div></div></div>`;
+  }
+  const acts = {
+    lackClose: (ctx) => ctx.set({ lack: null }),
+    lackSwap: (ctx) => run(ctx, 'acct', { do: 'toxu', n: Math.ceil(ctx.state.lack.n) }, (r) => (r.error ? {} : { note: 'Đã đổi sang xu, bấm lại để mua nhé' }))
+  };
+
+  // Cần điều khiển: chạm vào vòng tròn rồi kéo. pad() trả về nơi nhận { x, y } từ -1 tới 1.
+  function stick(el, pad) {
+    const knob = el.firstElementChild; let id = null;
+    const move = (e) => { if (e.pointerId !== id || !pad()) return; const b = el.getBoundingClientRect(), R = b.width / 2, k = el.clientWidth * 0.3; let x = (e.clientX - b.left - R) / R, y = (e.clientY - b.top - R) / R; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } pad().x = x; pad().y = y; knob.style.transform = `translate(${x * k}px, ${y * k}px)`; };
+    const stop = (e) => { if (e.pointerId !== id) return; id = null; if (pad()) pad().x = pad().y = 0; knob.style.transform = ''; };
+    el.onpointerdown = (e) => { id = e.pointerId; el.setPointerCapture(id); move(e); }; el.onpointermove = move; el.onpointerup = el.onpointercancel = stop;
+  }
 
   const TABS = [
     ['dao', 'Đảo', 'nav-dao'],
@@ -26,22 +50,53 @@ DM.ui = (() => {
     ['suu-tap', 'Sưu tập', 'nav-suu-tap'],
     ['vi', 'Ví', 'nav-vi']
   ];
-  const nav = (current) => `<nav class="nav">${TABS.map(([path, label, icon]) =>
-    `<a href="#/${path}"${path === current ? ' aria-current="page"' : ''}><img src="assets/${icon}.webp" alt="">${label}</a>`).join('')}</nav>`;
+  const nav = (current) => `<nav class="nav">${TABS.map(([path, label, icon]) => !DM.can(path)
+    ? `<a role="button" class="is-shut" data-act="jrLock" data-arg="${path}" aria-label="${label}, chưa mở"><img src="assets/${icon}.webp" alt="">${label}</a>` :
+    `<a${DM.ui.jrNew(path) ? ' class="is-new"' : ''} href="#/${path}"${path === current ? ' aria-current="page"' : ''}><img src="assets/${icon}.webp" alt="">${label}</a>`).join('')}</nav>`;
 
   // Thẻ anh hùng hoặc pet. `locked` vẽ bóng đen cho thẻ chưa có.
-  const card = ({ item, kind, name = item.name, note, locked = false, cls = '', footer = '' }) => `
-    <div class="panel card card--${kind} ${tierClass(item.tier)} ${cls}${locked ? ' is-locked' : ''}">
-      <div class="card__art stage"><img src="${item.src}" alt="${locked ? 'Chưa sở hữu' : item.name}">${locked ? '<b class="card__ask">?</b>' : `<span class="tier-badge">${item.el || item.tier}</span>`}</div>
+  const card = ({ item, kind, name = item.name, note, locked = false, cls = '', footer = '', tip = '', href = '' }) => `
+    <${href ? `a href="${href}"` : 'div'} class="panel card card--${kind} ${tierClass(item.tier)} ${cls}${locked ? ' is-locked' : ''}"${tip ? ` data-tip="${tip}"` : ''}>
+      <div class="card__art stage"><img src="${item.src}" alt="${locked ? 'Chưa sở hữu' : item.name}">${locked ? '<b class="card__ask">?</b>' : `<span class="tier-badge">${item.el || DM.tierName(item.tier)}</span>`}</div>
       <div class="card__body"><div class="card__name">${name}</div><div class="card__note">${note}</div>${footer}</div>
-    </div>`;
+    </${href ? 'a' : 'div'}>`;
 
   const gem = (id, size = 20) => `<i class="gem" style="--gem: ${DM.gear.CRYSTALS.find((c) => c.id === id).color}; --size: ${size}px"></i>`;
+  // Hình món đồ chụp từ mẫu 3D; máy không mở được 3D thì dùng biểu tượng.
+  const gearArt = (g) => { const src = DM.m3.piece(g); return src ? `<img class="piece" src="${src}" alt="">` : `<b class="emo">${DM.gear.info(g).icon}</b>`; };
+
+  /* ---------- Bảng thông số khi đặt tay hoặc rê chuột vào món đồ ---------- */
+  // data-tip: c:<mã thẻ>, g:<mã đồ> (của mình) hoặc i:<mã hàng>|<sao>|<cấp> (hàng bày bán).
+  const LINE = { hp: ['❤️ Máu', ''], atk: ['⚔️ Sức đánh', ''], def: ['🛡️ Thủ', ''], aspd: ['⚡ Tốc đánh', '/giây'], crit: ['🎯 Chí mạng', '%'] };
+  const plus = (s, next) => Object.entries(LINE).filter(([k]) => s[k]).map(([k, [t, u]]) => row(t, `+${num(s[k], 3)}${u}${next && next[k] > s[k] ? ` <span class="gold">→ +${num(next[k], 3)}${u}</span>` : ''}`)).join('');
+  const farmLines = (f) => DM.farmText(f).map((x) => `<div class="farm-line">${x}</div>`).join('');
+  function gearAbout(it, next = true) {
+    const G = DM.gear, x = G.info(it.g), set = G.setOf(x.set);
+    return `${plus(G.stats(it), next && it.s < G.MAX_STAR ? G.stats(it, it.s + 1) : null)}${farmLines(G.farmOf(it))}${set.text ? `<div class="muted">Bộ ${set.name}. ${set.text}</div>` : ''}`;
+  }
+  function cardAbout(key, star = 1, lv = 1) {
+    const A = DM.account, P = DM.pvp, [id, r] = key.split(':'), x = A.info(key);
+    if (A.kindOf(id) === 'hero') return `${plus({ ...P.bonus(id), hp: P.BASE.hp, def: P.BASE.def })}<div class="muted">${P.ULT[id].name}: ${P.ULT[id].text}. Trong tháp: ${DM.battle.KITS[id].trait}</div>`;
+    const next = star < A.MAX_STAR ? P.bonus(id, star + 1, lv, x.tier) : null;
+    return `${plus(P.bonus(id, star, lv, x.tier), next)}${farmLines(A.petFarm({ id, r: r || x.tier, star }))}<div class="muted">Trong tháp: ${DM.battle.PETKITS[id].text}. Thêm ${x.exp}% EXP.</div>`;
+  }
+  function about(tip) {
+    const a = DM.net.acct(), A = DM.account, G = DM.gear, [item, star, lv] = tip.slice(2).split('|'), top = (name, tier, more = '') => `<div class="tip__top ${tierClass(tier)}"><b>${name}</b><span class="tier-text">${DM.rarity(tier) ? DM.tierName(tier) : 'Anh hùng'}</span> ${more}</div>`;
+    if (tip[0] === 'c') { const c = A.card(a, Number(item)); if (!c) return ''; const x = A.info(A.keyOf(c)); return top(x.name, x.tier, rank(c)) + cardAbout(A.keyOf(c), c.star || 1, c.lv); }
+    if (tip[0] === 'g') { const it = a.gear.find((g) => g.u === Number(item)); return it ? top(G.info(it.g).name, G.info(it.g).tier, stars(it.s)) + gearAbout(it) : ''; }
+    const t = thing(item);
+    if (!DM.CROPS[item] && A.kindOf(item)) return top(t.name, t.tier, star ? rank({ star: Number(star) || undefined, lv: Number(lv) }) : '') + cardAbout(item, Number(star) || 1, Number(lv) || 1);
+    if (G.info(item)) return top(t.name, t.tier, stars(Number(star) || 0)) + gearAbout({ g: item, s: Number(star) || 0, q: 1 });
+    const i = G.CRYSTALS.findIndex((c) => 'cr-' + c.id === item), f = DM.FISH[item];
+    return `<div class="tip__top"><b>${t.name}</b></div><div class="muted">${i >= 0 ? `Cần ${G.NEED} viên để nâng trang bị từ ${i} lên ${i + 1} sao. Bạn có ${a.cr[item.slice(3)]} viên.` : f ? `Cho pet ăn được ${f.en} năng lượng. Bạn có ${a.fish[item]} con.` : item === 'egg' ? `Cho pet ăn được 60 năng lượng, cũng dùng để nâng cấp pet. Bạn có ${a.egg} quả.` : `Cho gà, pet ăn và dùng để nâng cấp pet. Bạn có ${a.food[item]}.`}</div>`;
+  }
+
   // Tên, hình và màu bậc của mọi loại vật phẩm.
   function thing(item) {
-    const G = DM.gear, x = DM.account.kindOf(item) && DM.account.info(item);
+    const G = DM.gear, x = !DM.CROPS[item] && DM.account.kindOf(item) && DM.account.info(item); // 'ngo' là Bắp ngô, con Ngựa luôn kèm độ hiếm
     if (x) return { name: x.name, tier: x.tier, art: `<img src="${x.src}" alt="">` };
-    if (G.info(item)) return { name: G.info(item).name, tier: G.info(item).tier, art: `<b class="emo">${G.info(item).icon}</b>` };
+    if (G.info(item)) return { name: G.info(item).name, tier: G.info(item).tier, art: gearArt(item) };
+    if (Object.hasOwn(DM.FISH, item)) return { name: DM.FISH[item].name, tier: 'Common', art: `<b class="emo">${DM.FISH[item].icon}</b>` };
     if (item === 'egg') return { name: 'Trứng', tier: 'Common', art: '<b class="emo">🥚</b>' };
     if (DM.CROPS[item]) return { name: DM.CROPS[item].name, tier: 'Common', art: `<b class="emo">${DM.CROPS[item].icon}</b>` };
     const c = G.CRYSTALS.find((q) => 'cr-' + q.id === item);
@@ -52,7 +107,7 @@ DM.ui = (() => {
   const sheet = (title, body, ok, { busy = false, off = false, act = 'ok', no = 'close' } = {}) => `<div class="sheet" data-key="sheet"><div class="panel sheet__box rise"><h2>${title}</h2>${body}<div class="sheet__btns"><button class="btn-blue" data-act="${no}">Quay lại</button>${ok ? `<button class="btn-gold" data-act="${act}"${busy || off ? ' disabled' : ''}>${busy ? 'Đang xử lý…' : ok}</button>` : ''}</div></div></div>`;
   const tabs = (act, list, active, cls = '') => `<div class="tabs ${cls}">${list.map(([v, label]) => `<button data-act="${act}" data-arg="${v}" aria-pressed="${v === active}">${label}</button>`).join('')}</div>`;
   const note = (s) => (s.note ? `<div class="panel arena-note${s.bad ? '' : ' is-good'}" role="status" data-key="note-${s.n}">${esc(s.note)}</div>` : '');
-  const left = (ms) => { const m = Math.max(0, Math.ceil(ms / 60e3)), h = Math.floor(m / 60); return h >= 24 ? `${Math.floor(h / 24)} ngày ${h % 24} giờ` : h ? `${h} giờ ${m % 60} phút` : `${m} phút`; };
+  const left = (ms) => { if (ms > 0 && ms < 60e3) return `${Math.ceil(ms / 1000)} giây`; const m = Math.max(0, Math.ceil(ms / 60e3)), h = Math.floor(m / 60); return h >= 24 ? `${Math.floor(h / 24)} ngày ${h % 24} giờ` : h ? `${h} giờ ${m % 60} phút` : `${m} phút`; };
   const when = (t) => new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
   const back = (href = 'dao', label = 'Về đảo') => `<a class="btn-teal btn-teal--small" href="#/${href}">${label}</a>`;
   // Gọi máy chủ một lần mỗi lượt bấm, rồi ghi lời nhắn vào state.
@@ -61,9 +116,9 @@ DM.ui = (() => {
     ctx.set({ busy: true });
     const r = await DM.net.send(name, body);
     DM.sound.play(r.error ? 'whiff' : 'boon');
-    ctx.set((s) => ({ busy: false, n: (s.n || 0) + 1, note: r.error || (typeof r.note === 'string' ? r.note : ''), bad: !!r.error, ...(pick ? pick(r) : {}) }));
+    ctx.set((s) => ({ busy: false, n: (s.n || 0) + 1, note: r.error || (typeof r.note === 'string' ? r.note : ''), bad: !!r.error, ...(pick ? pick(r) : {}), lack: r.lack || null, ...(r.lack ? { note: '' } : {}) }));
     return r.error ? null : r;
   }
 
-  return { gem, thing, statText, sheet, tabs, note, left, when, back, run, stars, esc, num, tierClass, row, balance, header, nav, card, buffs, rank, statRow, scroll };
+  return { gearArt, gearAbout, cardAbout, about, farmLines, acts, short, lackSheet, stick, gem, thing, statText, sheet, tabs, note, left, when, back, run, stars, esc, num, tierClass, row, balance, header, nav, card, buffs, rank, statRow, scroll };
 })();

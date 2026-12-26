@@ -52,7 +52,18 @@ DM.fx = (g) => {
   return {
     hit(hero, x0, x1, y) { (HIT[hero] || HIT.hoa)(x0, x1, y, x1 > x0 ? 1 : -1); },
     ult(hero, x0, x1, ground) { (ULT[hero] || ULT.hoa)(x0, x1, ground, x1 > x0 ? 1 : -1); },
-    pet(id, x0, y0, x1, y1) { const c = PET[id] || '#fff'; add(0.26, (k) => { for (let i = 0; i < 4; i++) { const q = Math.max(0, k - i * 0.06); g.globalAlpha = 1 - i * 0.22; orb(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * 60, 17 - i * 3, c); } }); splashLater(x1, y1, c); },
+    pet(id, x0, y0, x1, y1) { const c = PET[String(id).split(':')[0]] || '#FFE3A0'; /* phải đủ 6 số, vì orb nối thêm độ mờ */ add(0.26, (k) => { for (let i = 0; i < 4; i++) { const q = Math.max(0, k - i * 0.06); g.globalAlpha = 1 - i * 0.22; orb(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * 60, 17 - i * 3, c); } }); splashLater(x1, y1, c); },
+    // Vầng hào quang theo hệ đứng sau anh hùng: quầng sáng, tia xoay, vòng dưới chân và lửa bốc lên.
+    halo(x, ground, color, t, k = 1) {
+      if (color === COLOR.van) color = '#FFC02E'; // vàng nhạt cộng sáng sẽ thành trắng
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const y = ground - 92, q = g.createRadialGradient(x, y, 14, x, y, 118); q.addColorStop(0, color + 'AA'); q.addColorStop(0.55, color + '44'); q.addColorStop(1, color + '00');
+      g.globalAlpha = k * (0.75 + Math.sin(t * 3) * 0.1); g.fillStyle = q; g.beginPath(); g.arc(x, y, 118, 0, TAU); g.fill();
+      g.save(); g.translate(x, y); g.rotate(t * 0.35); for (let i = 0; i < 10; i++) { g.rotate(TAU / 10); const r = i % 2 ? 128 : 104, w = g.createLinearGradient(0, 0, r, 0); w.addColorStop(0.35, color + '66'); w.addColorStop(1, color + '00'); g.fillStyle = w; g.beginPath(); g.moveTo(30, 0); g.lineTo(r, -13); g.lineTo(r, 13); g.fill(); } g.restore();
+      for (let i = 0; i < 9; i++) { const u = (t * 0.9 + i * 0.37) % 1, a = (i / 9) * TAU, fx = x + Math.cos(a) * 62, h = 46 + (i % 3) * 20; g.globalAlpha = k * 0.5 * Math.sin(u * Math.PI); g.fillStyle = color; g.beginPath(); g.moveTo(fx - 9, ground + Math.sin(a) * 9); g.quadraticCurveTo(fx - 6, ground - h * u, fx + Math.sin(t * 5 + i) * 7, ground - h * (0.5 + u)); g.quadraticCurveTo(fx + 6, ground - h * u, fx + 9, ground + Math.sin(a) * 9); g.fill(); }
+      g.globalAlpha = k * 0.9; g.strokeStyle = color; g.lineWidth = 3; g.beginPath(); g.ellipse(x, ground, 76, 17, 0, 0, TAU); g.stroke();
+      g.lineWidth = 5; g.setLineDash([16, 22]); g.lineDashOffset = -t * 40; g.globalAlpha = k * 0.6; g.beginPath(); g.ellipse(x, ground, 62, 13, 0, 0, TAU); g.stroke(); g.restore();
+    },
     crit(x, y) { star(x, y, '#FFD25E', 74); },
     block(x, y) { star(x, y, '#A9D4FF', 46); splash(x, y, '#A9D4FF', 80); },
     heal(x, ground) { for (let i = 0; i < 6; i++) { const q = x + rand(-46, 46); add(0.8, (k) => { g.globalAlpha = 1 - k; g.fillStyle = '#9BF0A8'; const y = ground - 20 - k * 130, s = 5; g.fillRect(q - s * 1.6, y - s / 2, s * 3.2, s); g.fillRect(q - s / 2, y - s * 1.6, s, s * 3.2); }, i * 0.05); } },

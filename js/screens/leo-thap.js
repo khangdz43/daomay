@@ -14,22 +14,26 @@
     boss: { icon: '🐉', name: 'Gặp trùm', text: 'Hạ trùm để thêm 50 EXP' }
   };
 
-  const fresh = () => ({ ui: 'intro', floor: 0, charge: 0, near: '', stun: false, offers: [], paths: [], boons: {}, result: null, loot: null, asc: Math.min(save.data.asc, save.data.ascMax), paused: false, fusion: '' });
+  // Tầng cao nhất được chọn: tầng kế tiếp của tầng cao nhất đã qua.
+  const top = () => (DM.net.acct().tower || 0) + 1, clamp = (n) => Math.max(1, Math.min(top(), Math.floor(Number(n)) || 1));
+  const fresh = () => ({ ui: 'intro', floor: 0, charge: 0, near: '', stun: false, offers: [], paths: [], boons: {}, result: null, loot: null, from: top(), paused: false, fusion: '' });
 
+  let bestWas = 0;
+  const passed = () => b.floor - b.from + (b.mode === 'fight' || b.mode === 'dead' ? 0 : 1);
   // Trả thưởng đúng một lần cho mỗi lượt, kể cả khi bỏ dở giữa chừng.
-  function settle(win, quit = false) {
+  function settle() {
     if (paid || !b) return null;
     paid = true;
-    const d = save.data, cleared = b.floor + (b.mode === 'fight' || b.mode === 'dead' ? 0 : 1), petExp = DM.byId(DM.PETS, b.pet).exp;
-    const exp = Math.round(((quit ? cleared : b.floor + 1) * 40 + (win ? 300 : 0) + b.bonus) * (1 + petExp / 100) * (1 + 0.25 * b.asc));
-    const record = cleared > d.best, ascWas = d.ascMax;
-    d.best = Math.max(d.best, cleared);
+    const d = save.data, a = DM.net.acct(), cleared = passed(), reach = b.from + cleared, pc = DM.account.card(a, a.pet), petExp = pc ? DM.account.info(DM.account.keyOf(pc)).exp : 0;
+    const exp = Math.round((cleared * (40 + Math.min(40, b.from + cleared)) + b.bonus) * (1 + petExp / 100));
+    const record = cleared > 0 && reach > bestWas;
+    if (cleared) { a.tower = Math.max(a.tower || 0, reach); d.best = Math.max(d.best, reach); }
     d.bestCombo = Math.max(d.bestCombo, b.bestCombo);
     save.questAdd('perfect', b.perfects);
-    if (win) { d.wins++; if (b.asc === d.ascMax && d.ascMax < 5) d.ascMax++; }
+    d.wins += Math.floor(reach / 10) - Math.floor(b.from / 10);
     const up = save.addExp(exp);
-    claim(pass, cleared, win); pass = null;
-    return { win, floor: b.floor + 1, exp, combo: b.bestCombo, perfects: b.perfects, up, record, asc: d.ascMax > ascWas ? d.ascMax : 0 };
+    claim(pass, cleared); pass = null;
+    return { floor: b.floor + 1, cleared, reach, exp, combo: b.bestCombo, perfects: b.perfects, up, record };
   }
 
   // Máy chủ tự quay đồ theo số tầng đã qua; trình duyệt chỉ báo số tầng.
@@ -42,7 +46,7 @@
   function lootPanel(l) {
     if (!l) return '';
     if (l.out) return '<div class="muted">Hôm nay đã hết lượt có đồ, vẫn nhận EXP bình thường.</div>';
-    const { gem, thing } = DM.ui, bits = [`<span>💰 ${l.xu} xu</span>`, l.hub && `<span>+${l.hub} Hub tặng</span>`, ...Object.entries(l.cr).map(([k, n]) => `<span>${gem(k, 16)} x${n}</span>`), ...Object.entries(l.food).map(([k, n]) => `<span>${DM.CROPS[k].icon} x${n}</span>`), ...l.gear.map((g) => `<span class="tier-${thing(g.g).tier.toLowerCase()} loot__gear">${DM.gear.info(g.g).icon} ${thing(g.g).name} ${g.s}★</span>`)];
+    const { gem, thing } = DM.ui, bits = [`<span>💰 ${l.xu} xu</span>`, l.hub && `<span>+${l.hub} H tặng</span>`, ...Object.entries(l.cr).map(([k, n]) => `<span>${gem(k, 16)} x${n}</span>`), ...Object.entries(l.food).map(([k, n]) => `<span>${DM.CROPS[k].icon} x${n}</span>`), ...l.gear.map((g) => `<span class="tier-${thing(g.g).tier.toLowerCase()} loot__gear">${DM.gear.info(g.g).icon} ${thing(g.g).name} ${g.s}★</span>`)];
     return `<div class="loot" data-key="loot">${bits.filter(Boolean).join('')}</div>`;
   }
 
@@ -63,12 +67,12 @@
     if (e.k === 'enter') sound.mood(b.foe.boss ? 'boss' : 'fight');
   }
 
+  // Qua tầng nào báo máy chủ ghi tầng đó, lỡ tắt máy giữa chừng vẫn không mất.
+  function keep() { const n = passed(), p = pass; if (p) p.then((r) => { if (r && r.note && r.note.run) DM.net.send('tower', { do: 'mark', run: r.note.run, cleared: n }).then(() => DM.refresh()); }); else { const a = DM.net.acct(); a.tower = Math.max(a.tower || 0, b.from + n); save.store(); } }
   function afterFight(ctx) {
-    if (b.mode === 'pick') return ctx.set({ ui: 'pick', offers: B.offers(b).map((x) => x.id), fusion: '' });
-    const win = b.mode === 'clear';
+    if (b.mode === 'pick') { keep(); return ctx.set({ ui: 'pick', offers: B.offers(b).map((x) => x.id), fusion: '' }); }
     sound.mood('leo-thap');
-    if (win) sound.play('win');
-    ctx.set({ ui: 'end', result: settle(win) });
+    ctx.set({ ui: 'end', result: settle() });
   }
 
   // Đỡ và né là phản xạ, nên vài lần đầu trận đấu chậm lại đúng lúc cần bấm.
@@ -121,13 +125,13 @@
 
   const actions = {
     start(ctx) {
-      const d = save.data, asc = ctx.state.asc;
-      d.asc = asc; save.store();
-      b = B.create({ ...DM.net.team(), asc });
+      const from = clamp(ctx.state.from);
+      bestWas = DM.net.acct().tower || 0;
+      b = B.create({ ...DM.net.team(), from: from - 1 });
       held = []; later = 0; stop = 0; paid = false; view = ctx;
       if (DM.net.online() === false) DM.account.tire(DM.net.acct());
-      pass = DM.net.online() === false ? null : DM.net.send('tower', { do: 'start', asc });
-      ctx.set({ ...fresh(), asc, ui: 'fight' });
+      pass = DM.net.online() === false ? null : DM.net.send('tower', { do: 'start', from });
+      ctx.set({ ...fresh(), from, floor: from - 1, boons: { ...b.boons }, ui: 'fight' });
     },
     guard: (ctx) => { if (!busy(ctx)) { B.press(b, 'g'); drain(ctx); } },
     dodge: (ctx) => { if (!busy(ctx)) { B.press(b, 'd'); drain(ctx); } },
@@ -156,11 +160,14 @@
       ctx.set({ floor: b.floor, paths: B.paths(b), fusion: '' });
     },
     pause: (ctx) => { if (ctx.state.ui === 'fight') ctx.set((s) => ({ paused: !s.paused })); },
-    asc: (ctx, dir) => ctx.set((s) => ({ asc: Math.max(0, Math.min(save.data.ascMax, s.asc + Number(dir))) })),
+    from: (ctx, n) => ctx.set({ from: clamp(n) }),
+    step: (ctx, dir) => ctx.set((s) => ({ from: clamp(s.from + Number(dir)) })),
+    again: (ctx) => ctx.set({ ...fresh(), from: clamp(ctx.state.result ? ctx.state.result.reach + 1 : 1), ui: 'intro' }),
+    finish: (ctx) => { sound.mood('leo-thap'); ctx.set({ ui: 'end', result: settle() }); },
     mute: (ctx) => { sound.toggle(); ctx.set({}); }
   };
 
-  const pips = (s) => `<div class="pips" aria-hidden="true">${B.FOES.map((f, i) => `<i class="${i < s.floor ? 'is-done' : i === s.floor ? 'is-now' : ''}${f.boss ? ' is-boss' : ''}"></i>`).join('')}</div>`;
+  const pips = (s) => `<div class="pips" aria-hidden="true">${B.FOES.map((f, i) => `<i class="${i < s.floor % 10 ? 'is-done' : i === s.floor % 10 ? 'is-now' : ''}${f.boss ? ' is-boss' : ''}"></i>`).join('')}</div>`;
   const dots = (lv, plus) => `<span class="dots">${[1, 2, 3].map((i) => `<i class="${i <= lv ? 'is-on' : i <= lv + plus ? 'is-new' : ''}"></i>`).join('')}</span>`;
 
   const boonTags = (s) => `<div class="boon-tags">${B.BOONS.filter((x) => s.boons[x.id]).map((x) => `<span title="${x.name}" style="border-color: ${x.color}">${x.icon}<b>${s.boons[x.id]}</b></span>`).join('')}</div>`;
@@ -196,12 +203,31 @@
         ${f ? `<div class="fusion"><b>✨ ${f.name}!</b>${f.text}</div>` : ''}
         <h2>Lên tầng ${s.floor + 2} bằng đường nào?</h2>
         <div class="paths">${s.paths.map((k) => `<button class="panel path path--${k}" data-act="path" data-arg="${k}"><span class="path__icon">${PATHS[k].icon}</span><span class="boon__name">${PATHS[k].name}</span><span class="boon__desc">${PATHS[k].text}</span></button>`).join('')}</div>
-        <div class="muted path-hp">Máu ${Math.ceil(b.hp)}/${b.maxHp}</div>
+        <div class="muted path-hp">Máu ${Math.ceil(b.hp)}/${b.maxHp}. Đã lưu tầng ${s.floor + 1}.</div>
+        <button class="btn-blue" data-act="finish">Dừng ở đây, nhận thưởng</button>
       </div>`;
   }
 
+  // Chọn tầng bắt đầu: chơi lại bất cứ tầng nào đã qua, hoặc tầng kế tiếp.
+  function floors(s) {
+    const t = top(), f = B.foeAt(s.from - 1), marks = [...new Set([1, Math.max(1, t - 10), Math.max(1, t - 5), t])];
+    return `<div class="floors"><div class="asc"><button data-act="step" data-arg="-1" aria-label="Lùi một tầng">−</button><div><b>Tầng ${s.from}</b><span class="muted">${f.name}${f.boss ? ', trùm' : ''}</span></div><button data-act="step" data-arg="1" aria-label="Tiến một tầng">+</button></div>
+      ${t > 1 ? `<input type="range" min="1" max="${t}" value="${s.from}" data-input="from" aria-label="Tầng bắt đầu"><div class="chips floors__marks">${marks.map((n) => `<button data-act="from" data-arg="${n}" aria-pressed="${n === s.from}">${n === t ? `Tầng mới ${n}` : 'Tầng ' + n}</button>`).join('')}</div>` : ''}
+      <div class="muted">${t > 1 ? `Đã qua tầng ${t - 1}.` : 'Chưa qua tầng nào.'} Tháp không có tầng cuối, trùm ở mỗi tầng thứ 5.${s.from > 2 ? ` Vào từ tầng ${s.from} có sẵn ${Math.min(14, Math.floor((s.from - 1) / 2))} cấp phước lành.` : ''}</div></div>`;
+  }
+
+  // Trận đầu tiên chỉ dạy đúng hai nút, phần còn lại hiện từ lượt sau.
+  const first = () => DM.jr.step(DM.net.acct()) && top() === 1;
+  const firstPanel = () => `
+      <div class="panel rest rise" data-key="intro">
+        <h2>Trận đầu tiên</h2>
+        <div class="howto"><div><b class="is-guard">ĐỠ</b>khi vòng xanh khép</div><div><b class="is-dodge">NÉ</b>khi vòng cam khép</div></div>
+        <div>Anh hùng tự đánh. Bạn chỉ cần bấm đúng nút lúc vòng khép lại, vài lần đầu trận đấu sẽ chậm lại để bạn kịp bấm.</div>
+        <button class="btn-gold" data-act="start">Vào trận!</button>
+      </div>`;
   function introPanel(s) {
-    const d = save.data, team = DM.net.team(), hero = DM.byId(DM.HEROES, team.hero), kit = B.KITS[team.hero], st = DM.account.statsOf(DM.net.acct());
+    if (first()) return firstPanel();
+    const team = DM.net.team(), hero = DM.byId(DM.HEROES, team.hero), kit = B.KITS[team.hero], st = DM.account.statsOf(DM.net.acct());
     return `
       <div class="panel rest rise" data-key="intro">
         <h2>Leo Tháp Mây</h2>
@@ -209,24 +235,24 @@
         <div class="muted">Bấm sát lúc vòng khép để có đòn Hoàn hảo, phản công và làm địch mất thế.</div>
         <div class="pvp-stats">${DM.ui.statRow(st)}</div>
         <div class="kit"><b>${hero.name} cấp ${team.level}: ${kit.ult}</b>${kit.ultText}. ${kit.trait}.</div>
-        ${d.ascMax ? `<div class="asc"><button data-act="asc" data-arg="-1" aria-label="Giảm độ khó">−</button><div><b>${s.asc ? 'Mây ' + s.asc : 'Bình thường'}</b><span class="muted">${s.asc ? `Địch mạnh hơn, EXP +${25 * s.asc}%` : 'Độ khó gốc'}</span></div><button data-act="asc" data-arg="1" aria-label="Tăng độ khó">+</button></div>` : ''}
+        ${floors(s)}
         ${team.x.tired ? '<div class="warn">Pet đang đói nên sẽ đứng nhìn. <a href="#/doi-hinh">Cho ăn</a></div>' : ''}
-        <button class="btn-gold" data-act="start">Vào tháp</button>
+        <button class="btn-gold" data-act="start">Vào tầng ${s.from}</button>
         <a class="btn-blue" href="#/doi-hinh">Đổi đội hình</a>
       </div>`;
   }
 
   function endPanel(s) {
     const r = s.result, stat = (n, label) => `<div><b>${n}</b>${label}</div>`;
-    const news = [r.up && `Lên cấp ${DM.net.team().level}!`, r.record && `Kỷ lục mới: tầng ${save.data.best}`, r.asc && `Đã mở độ khó Mây ${r.asc}`].filter(Boolean);
+    const news = [r.up && `Lên cấp ${DM.net.team().level}!`, r.record && `Kỷ lục mới: qua tầng ${r.reach}`].filter(Boolean);
     return `
       <div class="panel rest rise" data-key="end">
-        <h2>${r.win ? 'Hạ được Cá Voi Bão!' : `Dừng ở tầng ${r.floor}`}</h2>
+        <h2>${r.cleared ? `Đã qua ${r.cleared} tầng, tới tầng ${r.reach}` : `Dừng ở tầng ${r.floor}`}</h2>
         ${news.map((n) => `<div class="news">🎉 ${n}</div>`).join('')}
         <div class="stats">${stat('+' + r.exp, 'EXP')}${stat('x' + r.combo, 'Combo')}${stat(r.perfects, 'Hoàn hảo')}</div>
         ${lootPanel(s.loot)}
-        <div class="muted">${r.win ? 'Thử độ khó cao hơn hoặc đội hình khác nhé.' : 'Lên cấp giúp lượt sau khỏe hơn.'} Đã tìm ra ${save.data.fusions.length}/${B.FUSIONS.length} cách ghép.</div>
-        <button class="btn-gold" data-act="start">Leo lại ngay</button>
+        <div class="muted">Lên cấp, nâng trang bị giúp lượt sau khỏe hơn. Đã tìm ra ${save.data.fusions.length}/${B.FUSIONS.length} cách ghép.</div>
+        <button class="btn-gold" data-act="again">Leo tiếp</button>
         <a class="btn-blue" href="#/dao">Về đảo</a>
       </div>`;
   }
@@ -255,14 +281,14 @@
       cancelAnimationFrame(frame);
       removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onHide);
-      settle(b && b.mode === 'clear', b && b.mode !== 'clear' && b.mode !== 'dead');
+      settle();
       b = null;
     },
     actions,
     view: (s) => `
       <canvas id="battle" class="battle" width="780" height="1688"></canvas>
       <header class="tower-header">
-        <div><h1>Tầng ${s.floor + 1}/${B.FLOORS}${s.asc ? ` <small>Mây ${s.asc}</small>` : ''}</h1>${pips(s)}</div>
+        <div><h1>Tầng ${s.ui === 'intro' ? s.from : s.floor + 1}</h1>${pips(s)}</div>
         <div class="tower-tools">
           <button class="icon-btn" data-act="mute" aria-label="${sound.muted() ? 'Bật âm thanh' : 'Tắt âm thanh'}">${sound.muted() ? '🔇' : '🔊'}</button>
           ${s.ui === 'fight' ? '<button class="icon-btn" data-act="pause" aria-label="Tạm dừng">⏸</button>' : '<a class="btn-teal btn-teal--small" href="#/dao">Về đảo</a>'}

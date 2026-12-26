@@ -4,8 +4,8 @@
   // Máu, thủ, tốc đánh, chí mạng lấy từ pvp.js, nên Tháp Mây và Đấu P2P mạnh yếu như nhau.
   const P = typeof module !== 'undefined' ? require('./pvp.js') : window.DM.pvp;
   const HP = 20.4, HIT = 9.33; // đổi thang máu và sát thương của địch theo máu gốc 2.000, sức đánh 100
-  const FLOORS = 10;
-  const PERFECT = 0.17, GUARD = 0.44, DODGE = 0.38, WHIFF_LOCK = 0.35;
+  // Tháp không có tầng cuối: mười loại địch xoay vòng, trùm ở mỗi tầng thứ 5, càng lên càng khỏe.
+  const PERFECT = 0.19, GUARD = 0.48, DODGE = 0.42, WHIFF_LOCK = 0.35;
 
   // Các anh hùng khác nhau về lối chơi, không phải về sức mạnh theo giá bán.
   const KITS = {
@@ -66,39 +66,42 @@
     { name: 'Cá Voi Bão', el: 'lam', art: 'ca', src: 'foe-ca-voi-bao', hue: 0, boss: true }
   ];
 
+  const foeAt = (floor) => { const f = FOES[floor % FOES.length], lap = Math.floor(floor / FOES.length); return lap ? { ...f, name: `${f.name} +${lap}`, hue: (f.hue + lap * 47) % 360 } : f; };
   const has = (b, id) => b.boons[id] || 0;
   const fused = (b, id) => { const f = FUSIONS.find((x) => x.id === id); return !!(has(b, f.a) && has(b, f.b)); };
   const emit = (b, k, data) => b.ev.push({ k, ...data });
 
-  function create({ hero = 'hoa', pet = 'cao-lua', level = 1, star = 1, asc = 0, x = {}, rng = Math.random } = {}) {
+  function create({ hero = 'hoa', pet = 'cao-lua', level = 1, star = 1, from = 0, look = {}, x = {}, rng = Math.random } = {}) {
     const kit = KITS[hero], s = P.stats(hero, pet, level, star, 1, x), maxHp = s.hp;
     const b = {
-      hero, pet, star, tired: !!x.tired, kit, s, asc, rng, baseHp: maxHp, maxHp, hp: maxHp, shield: 0,
+      hero, pet, star, look, pk: P.tierK(pet, x.pr), tired: !!x.tired, kit, s, from, rng, baseHp: maxHp, maxHp, hp: maxHp, shield: 0,
       atk: s.atk,
-      floor: 0, elite: false, mode: 'fight', boons: {}, ev: [], t: 0,
+      floor: from, elite: false, mode: 'fight', boons: {}, ev: [], t: 0,
       combo: 0, bestCombo: 0, charge: 0, perfects: 0, bonus: 0,
       autoT: 0.6, petT: 1.6, petN: 0, lock: 0, safe: 0, slow: 0, foe: null
     };
+    // Vào thẳng tầng cao thì mang theo phước lành ngẫu nhiên, cứ 2 tầng bỏ qua được 1 cấp, tối đa 14 cấp.
+    for (let n = Math.min(14, Math.floor(from / 2)); n > 0; n--) { const open = BOONS.filter((q) => q.id !== 'heal' && q.id !== 'glass' && has(b, q.id) < MAX_BOON), q = open[Math.floor(rng() * open.length)]; b.boons[q.id] = has(b, q.id) + 1; }
     enterFloor(b);
     return b;
   }
 
   function enterFloor(b, elite = false) {
-    const f = FOES[b.floor], n = b.floor;
-    const hp = Math.round(HIT * (130 + 52 * n + 5.2 * n * n) * (f.boss ? 1.75 : 1) * (elite ? 1.4 : 1) * (1 + 0.25 * b.asc));
+    const f = foeAt(b.floor), n = b.floor;
+    const hp = Math.round(HIT * 0.86 * (130 + 52 * n + 5.2 * n * n) * (f.boss ? 1.65 : 1) * (elite ? 1.4 : 1));
     b.elite = elite;
     b.mode = 'fight';
     b.shield = 290 * has(b, 'shield');
     b.lock = b.safe = b.slow = 0;
     b.foe = {
-      ...f, hp, maxHp: hp, dmg: HP * 1.41 * (7.8 + 1 * n) * (elite ? 1.25 : 1) * (1 + 0.15 * b.asc),
+      ...f, hp, maxHp: hp, dmg: HP * 1.18 * (7.8 + n) * (elite ? 1.25 : 1),
       breakMax: f.boss ? 150 : 100, brk: 0, stun: 0, burn: 0, burnT: 0, phase: 1,
       seq: [], atk: null, rest: 1.5, last: -1
     };
     emit(b, 'enter', { elite });
   }
 
-  const speed = (b) => Math.max(0.68, 1 - 0.018 * b.floor) * Math.pow(0.96, b.asc) * (b.foe.phase === 2 ? 0.88 : 1) * (b.slow > 0 ? 1.45 : 1);
+  const speed = (b) => Math.max(0.72, 1.04 - 0.014 * b.floor) * (b.foe.phase === 2 ? 0.88 : 1) * (b.slow > 0 ? 1.45 : 1);
   const perfectWindow = (b) => PERFECT + 0.03 * has(b, 'eye') + (b.hero === 'lam' ? 0.04 : 0);
   const windowOf = (b, kind) => Math.max(perfectWindow(b), (kind === 'g' ? GUARD : DODGE) + (PETKITS[b.pet].fx === 'wide' && !b.tired ? 0.08 : 0));
   const comboBonus = (b) => 1 + Math.min(b.combo, 25) * (0.03 + 0.02 * has(b, 'beat'));
@@ -129,7 +132,7 @@
     const gain = b.foe.boss ? 50 : b.elite ? 30 : 10; // EXP thưởng thêm
     b.bonus += gain;
     emit(b, 'win', { exp: gain, boss: !!b.foe.boss });
-    b.mode = b.floor === FLOORS - 1 ? 'clear' : 'pick';
+    b.mode = 'pick';
   }
 
   const addCharge = (b, n) => {
@@ -232,7 +235,7 @@
   function petHit(b) {
     if (b.tired) return; // pet đói thì đứng nhìn, cho ăn lại là đánh tiếp
     const fx = PETKITS[b.pet].fx;
-    hitFoe(b, PETKITS[b.pet].dmg * (b.atk / P.BASE.atk) * (1 + 0.1 * (b.star - 1)) * (1 + 0.7 * has(b, 'pet')), 'pet');
+    hitFoe(b, PETKITS[b.pet].dmg * (b.atk / P.BASE.atk) * (1 + 0.1 * (b.star - 1)) * b.pk * (1 + 0.7 * has(b, 'pet')), 'pet');
     b.petN++;
     if (fx === 'heal') heal(b, 20);
     if (fx === 'burn') b.foe.burn = Math.max(b.foe.burn, 1);
@@ -292,7 +295,8 @@
     return out;
   }
 
-  const offers = (b) => shuffle(BOONS.filter((x) => (x.id === 'heal' ? b.hp < b.maxHp - 300 : has(b, x.id) < MAX_BOON)), b.rng).slice(0, 3);
+  // Đã đủ mọi phước lành thì còn suối hồi máu.
+  const offers = (b) => { const open = BOONS.filter((x) => (x.id === 'heal' ? b.hp < b.maxHp - 300 : has(b, x.id) < MAX_BOON)); return shuffle(open.length ? open : BOONS.filter((x) => x.id === 'heal'), b.rng).slice(0, 3); };
   const fusionWith = (b, id) => FUSIONS.find((f) => !has(b, id) && ((f.a === id && has(b, f.b)) || (f.b === id && has(b, f.a))));
 
   // Trả về phước lành ghép vừa mở (nếu có). Tinh anh cho +2 cấp.
@@ -311,7 +315,7 @@
 
   function paths(b) {
     const next = b.floor + 1;
-    if (FOES[next].boss) return ['boss'];
+    if (foeAt(next).boss) return ['boss'];
     return ['fight', shuffle(next >= 2 ? ['elite', 'elite', 'spring', 'chest'] : ['elite', 'chest'], b.rng)[0]];
   }
 
@@ -326,6 +330,6 @@
     enterFloor(b, kind === 'elite');
   }
 
-  const api = { FLOORS, KITS, PETKITS, BOONS, MAX_BOON, FUSIONS, FOES, create, step, press, tapFoe, ult, offers, fusionWith, takeBoon, paths, takePath, perfectWindow, windowOf, comboBonus };
+  const api = { foeAt, KITS, PETKITS, BOONS, MAX_BOON, FUSIONS, FOES, create, step, press, tapFoe, ult, offers, fusionWith, takeBoon, paths, takePath, perfectWindow, windowOf, comboBonus };
   if (typeof module !== 'undefined') module.exports = api; else window.DM.battle = api;
 })();

@@ -1,8 +1,8 @@
 // Nối đấu P2P với máy chủ (may-chu.js). Không có máy chủ thì đấu với máy ngay trên trình duyệt.
 DM.net = (() => {
-  const P = DM.pvp, KEY = 'dao-may-token' + (DM.ACC ? ':' + DM.ACC : '');
+  const P = DM.pvp, KEY = 'dao-may-token' + (DM.ACC || DM.MOI ? ':' + (DM.ACC || DM.MOI) : '');
   const LOCAL_WAIT = 3;
-  let token = null, online = null, mine = null;
+  let token = null, online = null, mine = null, egg = null;
 
   const post = (name, body, signal) => fetch('/api/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body || {}), signal });
   const localMe = () => { const { rating, win, loss } = DM.save.data.pvp; return { name: DM.ACC ? DM.TEST_ACCS[DM.ACC].name : 'Bạn', rating, win, loss }; };
@@ -15,7 +15,7 @@ DM.net = (() => {
       let r = await post(name, body);
       if (r.status === 401) { await login(); r = await post(name, body); } // máy chủ vừa khởi động lại: đăng nhập lại rồi gửi đúng lệnh đó
       const d = await r.json();
-      if (d.acct) setAcct(d.acct);
+      if (d.acct) setAcct(d.acct); if (d.egg) egg = d.egg;
       return d;
     } catch { return { error: 'Mất kết nối máy chủ' }; }
   }
@@ -53,7 +53,7 @@ DM.net = (() => {
       const r = await post('login', { token: old, acc: DM.ACC });
       if (!r.ok) throw 0;
       const d = await r.json();
-      token = d.token; mine = d.me; online = true; setAcct(d.acct);
+      token = d.token; mine = d.me; online = true; egg = d.egg || egg; setAcct(d.acct);
       try { localStorage.setItem(KEY, token); } catch { /* chế độ riêng tư */ }
     } catch { online = false; mine = localMe(); }
     return mine;
@@ -137,5 +137,6 @@ DM.net = (() => {
 
   const ping = () => { if (online) post('ping').catch(() => {}); };
 
-  return { login, send, ping, acct, team, op, market, gainExp, fight, board, me: () => mine, online: () => online };
+  // Giá và số Trứng Bí Ẩn còn lại hôm nay, do máy chủ cho biết.
+  return { egg: () => egg || { price: A.EGG_PRICE, left: 0, day: 0, next: null }, login, send, ping, acct, team, op, market, gainExp, fight, board, me: () => mine, online: () => online };
 })();

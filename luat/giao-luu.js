@@ -1,16 +1,36 @@
 // Bản đồ, bạn bè, nhắn tin, ghé thăm và săn tinh thể. Vị trí người chơi chỉ nằm trong bộ nhớ máy chủ.
 const crypto = require('crypto');
-const A = require('../js/account.js'), G = require('../js/trang-bi.js'), P = require('../js/pvp.js');
-const { CHAT, SAN, GIO, NGAY } = require('./cau-hinh.js');
+const A = require('../js/account.js'), G = require('../js/trang-bi.js'), P = require('../js/pvp.js'), L = require('../js/dia-hinh.js');
+const { CHAT, SAN, KENH, GIO, NGAY } = require('./cau-hinh.js');
 const { fail } = A;
-const W = 390, H = 640, SPEED = 190, ONLINE = 45e3;
+const ONLINE = 45e3, TALK = 8e3; // TALK: lời nói trên đầu hiện trong bao lâu
 // Chỗ đứng lúc mới ra bản đồ: vòng quanh quảng trường, mỗi người một góc cố định để không chồng lên nhau.
-const home = (id) => { const a = crypto.createHash('sha1').update(id).digest()[0] / 256 * Math.PI * 2; return { x: Math.round(W / 2 + Math.cos(a) * 85), y: Math.round(H / 2 + 25 + Math.sin(a) * 60) }; };
+const home = (id) => { const a = crypto.createHash('sha1').update(id).digest()[0] / 256 * Math.PI * 2; return L.fix(L.unit(Math.cos(a) * 7), L.unit(Math.sin(a) * 7)); };
 
 module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
-  const at = new Map(), rate = new Map(); // at: id -> { x, y, t }
+  const at = new Map(), rate = new Map(), last = new Map(), said = []; let saidNo = 0; // at: id -> { x, y, t, ch }, last: kênh đứng lần trước
   const get = (id) => (typeof id === 'string' && Object.hasOwn(players, id) ? players[id] : fail('Không có người chơi này'));
   const online = () => { const t = now(); for (const [id, q] of at) if (t - q.t > ONLINE) at.delete(id); return at.size; };
+  /* ---------- Kênh ---------- */
+  const crowd = () => { const n = {}; for (const q of at.values()) n[q.ch] = (n[q.ch] || 0) + 1; return n; };
+  // Người mới vào kênh cũ nếu còn chỗ, không thì kênh đầu tiên chưa đông. Mọi kênh đều đông thì vào kênh vắng nhất.
+  function seat(id) {
+    const n = crowd(), old = last.get(id), all = [...Array(KENH.MAX)].map((_, i) => i + 1);
+    if (old && (n[old] || 0) < KENH.FULL) return old;
+    return all.find((c) => (n[c] || 0) < KENH.SOFT) || all.sort((a, b) => (n[a] || 0) - (n[b] || 0) || a - b)[0];
+  }
+  // Danh sách để chọn: các kênh đang có người, kèm một kênh trống kế tiếp.
+  function channels() { const n = crowd(), used = Object.keys(n).map(Number), free = [...Array(KENH.MAX)].map((_, i) => i + 1).find((c) => !n[c]); return [...used, ...(free ? [free] : [])].sort((a, b) => a - b).map((c) => ({ ch: c, n: n[c] || 0, full: (n[c] || 0) >= KENH.FULL })); }
+  function change(id, ch) {
+    const q = at.get(id);
+    if (!q) fail('Hãy vào bản đồ trước');
+    if (!Number.isInteger(ch) || ch < 1 || ch > KENH.MAX) fail('Không có kênh này');
+    if (q.ch === ch) fail('Bạn đang ở kênh này');
+    if ((crowd()[ch] || 0) >= KENH.FULL) fail('Kênh này đã đầy');
+    limit(id, 'kenh', 6, 60e3);
+    at.set(id, { ...q, ch, say: '' }); last.set(id, ch);
+    return `Đã sang kênh ${ch}`;
+  }
   function limit(id, key, max, ms) {
     const k = id + key, t = now(), list = (rate.get(k) || []).filter((x) => t - x < ms);
     if (list.length >= max) fail('Bạn thao tác nhanh quá, chờ một chút nhé');
@@ -23,9 +43,9 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
   function card(id, viewer) {
     const p = get(id), t = A.team(p.acct), pc = A.card(p.acct, p.acct.pet), me = players[viewer].soc;
     return {
-      id, name: p.name, hero: t.hero, level: t.level, pet: t.pet, star: t.star, petLv: pc ? pc.lv : 1, tier: P.tier(p.rating).name,
+      id, name: p.name, hero: t.hero, level: t.level, pet: t.pet, petTier: pc ? A.tierOf(pc) : 'Common', star: t.star, petLv: pc ? pc.lv : 1, look: t.look, house: p.farm.house, tier: P.tier(p.rating).name,
       gear: A.worn(p.acct).map((g) => { const x = G.info(g.g); return { slot: x.slot, name: x.name, tier: x.tier, star: g.s }; }),
-      friend: me.fr.includes(id), asked: p.soc.req.includes(viewer), asking: me.req.includes(id), blocked: me.bl.includes(id), online: at.has(id)
+      friend: me.fr.includes(id), asked: p.soc.req.includes(viewer), asking: me.req.includes(id), blocked: me.bl.includes(id), online: at.has(id), ch: at.has(id) ? at.get(id).ch : 0
     };
   }
   const visit = (id, viewer) => { get(id); if (blocked(id, viewer)) fail('Không ghé thăm được người này'); return { who: card(id, viewer), farm: farm.peek(id) }; };
@@ -81,6 +101,7 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
       return '';
     }
   };
+  const brief = (id) => { const a = players[id].acct, t = A.team(a); return { hero: t.hero, level: t.level, look: t.look, pet: t.pet, petLv: t.x.plv || 1, petTier: t.x.pr }; };
   const key = (a, b) => [a, b].sort().join('|');
   function social(id, body) {
     if (body.do === 'list' || body.do === 'chat') return '';
@@ -94,7 +115,7 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
     return list.map((m) => ({ mine: m.by === id, at: m.at, text: m.text }));
   }
   function friends(id) {
-    const me = players[id], brief = (x) => players[x] && { id: x, name: players[x].name, hero: A.team(players[x].acct).hero, level: A.team(players[x].acct).level, online: at.has(x) };
+    const me = players[id], brief = (x) => players[x] && { id: x, name: players[x].name, hero: A.team(players[x].acct).hero, level: A.team(players[x].acct).level, look: A.team(players[x].acct).look, online: at.has(x) };
     const talks = Object.entries(book.msgs).filter(([k]) => k.split('|').includes(id)).map(([k, l]) => { const to = k.split('|').find((x) => x !== id), last = l[l.length - 1]; return last && { ...brief(to), last: last.text, at: last.at, unread: last.by !== id && last.at > ((me.read || {})[to] || 0) }; }).filter((x) => x && x.id && !me.soc.bl.includes(x.id)).sort((a, b) => b.at - a.at);
     return { friends: me.soc.fr.map(brief).filter(Boolean), asks: me.soc.req.map(brief).filter(Boolean), blocks: me.soc.bl.map(brief).filter(Boolean), talks, mute: me.soc.mute };
   }
@@ -108,53 +129,77 @@ module.exports = ({ players, book, now, farm, test, rng = Math.random }) => {
     return null;
   }
   const target = (k, n) => { const c = SAN.KINDS[k]; return Math.max(c.min, Math.min(c.max, Math.round(n * c.n))); }; // làm tròn gần nhất
+  // Mỗi kênh có tinh thể riêng theo số người của kênh. `got` (đã nhặt) tính chung mọi kênh, nên đổi kênh không nhặt thêm được.
   function hunt() {
-    const s = slot(), n = online();
+    const s = slot();
+    online();
     if (!s.open) { book.hunt = null; return s; }
-    if (!book.hunt || book.hunt.from !== s.from) book.hunt = { from: s.from, peak: 0, made: {}, items: [], got: {} };
-    const e = book.hunt;
+    if (!book.hunt || book.hunt.from !== s.from) book.hunt = { from: s.from, size: L.SIZE, ch: {}, got: {} };
+    const h = book.hunt;
+    // Máy chủ vừa đổi bản đồ giữa giờ săn: thả lại trên bản đồ mới, vẫn nhớ ai đã nhặt gì.
+    if (h.size !== L.SIZE) { h.size = L.SIZE; h.ch = {}; for (const k of ['peak', 'made', 'items']) delete h[k]; }
+    for (const [c, n] of Object.entries(crowd())) scatter(h.ch[c] || (h.ch[c] = { peak: 0, made: {}, items: [] }), n, s);
+    return s;
+  }
+  function scatter(e, n, s) {
     if (n > e.peak) {
       e.peak = n; // đông thêm thì thả thêm cho đủ, vắng đi thì không thả lại
       for (const [k, c] of Object.entries(SAN.KINDS)) {
         if (c.weekend && !s.weekend) continue;
-        for (let i = e.made[k] || 0, max = target(k, n); i < max; i++) e.items.push({ id: crypto.randomBytes(5).toString('hex'), k, x: Math.round(24 + rng() * (W - 48)), y: Math.round(70 + rng() * (H - 110)) });
+        for (let i = e.made[k] || 0, max = target(k, n); i < max; i++) e.items.push({ id: crypto.randomBytes(5).toString('hex'), k, ...L.spot(rng) });
         e.made[k] = Math.max(e.made[k] || 0, target(k, n));
       }
     }
-    return s;
   }
-  const capOf = (k) => { const e = book.hunt; return Math.min(SAN.KINDS[k].cap, Math.max(1, Math.ceil((SAN.FAIR * (e.made[k] || 0)) / Math.max(1, e.peak)))); };
+  const pile = (id) => { const h = book.hunt, q = at.get(id); return (h && q && h.ch[q.ch]) || null; };
+  const capOf = (k, e) => { return Math.min(SAN.KINDS[k].cap, Math.max(1, Math.ceil((SAN.FAIR * (e.made[k] || 0)) / Math.max(1, e.peak)))); };
   function pick(id, cid) {
-    const s = hunt(), e = book.hunt, me = at.get(id);
-    if (!s.open || !e) fail('Chưa tới giờ săn tinh thể');
-    if (!me) fail('Hãy vào bản đồ trước');
+    const s = hunt(), e = pile(id), me = at.get(id);
+    if (!s.open) fail('Chưa tới giờ săn tinh thể');
+    if (!me || !e) fail('Hãy vào bản đồ trước');
     const i = e.items.findIndex((x) => x.id === cid), it = e.items[i];
     if (!it) fail('Người khác vừa nhặt mất rồi');
     if (Math.hypot(it.x - me.x, it.y - me.y) > SAN.REACH) fail('Lại gần hơn mới nhặt được');
-    const got = e.got[id] || (e.got[id] = {});
-    if ((got[it.k] || 0) >= capOf(it.k)) fail(`Bạn đã nhặt đủ ${capOf(it.k)} viên loại này trong giờ này`);
+    const got = book.hunt.got[id] || (book.hunt.got[id] = {});
+    if ((got[it.k] || 0) >= capOf(it.k, e)) fail(`Bạn đã nhặt đủ ${capOf(it.k, e)} viên loại này trong giờ này`);
     e.items.splice(i, 1); got[it.k] = (got[it.k] || 0) + 1; players[id].acct.cr[it.k]++;
     return `Nhặt được 1 tinh thể ${G.CRYSTALS.find((c) => c.id === it.k).name}`;
   }
 
   /* ---------- Bản đồ ---------- */
   function moveTo(id, x, y) {
-    const t = now(), q = at.get(id) || { ...home(id), t: t - 1000 };
-    x = Math.max(16, Math.min(W - 16, Number(x) || q.x)); y = Math.max(60, Math.min(H - 16, Number(y) || q.y));
+    const t = now(); online(); // bỏ người đã rời trước khi xếp chỗ
+    const q = at.get(id) || { ...home(id), t: t - 1000, ch: seat(id) };
+    ({ x, y } = L.fix(Number(x) || q.x, Number(y) || q.y));
     // Máy chủ giới hạn tốc độ, nên không nhảy tới chỗ tinh thể được.
-    const d = Math.hypot(x - q.x, y - q.y), max = (SPEED * Math.min(2000, t - q.t)) / 1000, k = d > max ? max / d : 1;
-    at.set(id, { x: q.x + (x - q.x) * k, y: q.y + (y - q.y) * k, t });
+    const d = Math.hypot(x - q.x, y - q.y), max = (L.SPEED * Math.min(2000, t - q.t)) / 1000, k = d > max ? max / d : 1;
+    last.set(id, q.ch); at.set(id, { ...q, x: q.x + (x - q.x) * k, y: q.y + (y - q.y) * k, t });
   }
+  // Nói giữa làng: mọi người trên bản đồ thấy trong vài giây, không lưu lại.
+  function shout(id, raw) {
+    const text = String(raw || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim(), q = at.get(id);
+    if (!q) fail('Hãy vào bản đồ trước');
+    if (!text) fail('Chưa có lời nào');
+    if (text.length > CHAT.MAP_LEN) fail(`Lời nói tối đa ${CHAT.MAP_LEN} ký tự`);
+    if (players[id].soc.mute) fail('Bạn đang tắt tin nhắn, hãy bật lại trước');
+    limit(id, 'map', CHAT.PER_MIN, 60e3);
+    q.say = text; q.said = now();
+    said.push({ n: ++saidNo, by: id, ch: q.ch, at: q.said, text }); if (said.length > CHAT.LOG * KENH.MAX) said.shift();
+    return '';
+  }
+  // Lời nói gần đây trong kênh, chỉ giữ trong bộ nhớ. since: số thứ tự đã nhận, để không gửi lại.
+  const heard = (id, ch, since) => (players[id].soc.mute ? [] : said.filter((m) => m.n > since && m.ch === ch && now() - m.at < CHAT.LOG_AGE && players[m.by] && !blocked(id, m.by)).slice(-CHAT.LOG).map((m) => ({ n: m.n, id: m.by, mine: m.by === id, name: players[m.by].name, at: m.at, text: m.text })));
+  const talk = (q) => (q.say && now() - q.said < TALK ? { say: q.say, said: q.said } : {});
   function map(id, body) {
-    if (!['move', 'pick'].includes(body.do)) fail('Không hiểu yêu cầu');
+    if (!['move', 'pick', 'say', 'kenh'].includes(body.do)) fail('Không hiểu yêu cầu');
     let note = '';
-    if (body.do === 'move') moveTo(id, body.x, body.y); else note = pick(id, body.id);
+    if (body.do === 'move') moveTo(id, body.x, body.y); else if (body.do === 'say') note = shout(id, body.text); else if (body.do === 'kenh') note = change(id, body.ch); else note = pick(id, body.id);
     return note;
   }
-  function scene(id) {
-    const s = hunt(), me = at.get(id) || home(id), e = book.hunt;
-    const near = [...at].filter(([x]) => x !== id && !blocked(id, x)).slice(0, 60).map(([x, q]) => ({ id: x, name: players[x].name, hero: A.team(players[x].acct).hero, x: Math.round(q.x), y: Math.round(q.y) }));
-    return { me: { x: Math.round(me.x), y: Math.round(me.y) }, online: online(), others: near, hunt: { ...s, now: now(), items: e ? e.items : [], got: e ? e.got[id] || {} : {}, cap: e ? Object.fromEntries(Object.keys(e.made).map((k) => [k, capOf(k)])) : {}, hours: SAN.HOURS } };
+  function scene(id, since) {
+    const s = hunt(), me = at.get(id) || { ...home(id), ch: 0 }, e = pile(id), h = book.hunt;
+    const near = [...at].filter(([x, q]) => x !== id && q.ch === me.ch && !blocked(id, x)).slice(0, 60).map(([x, q]) => ({ id: x, name: players[x].name, ...brief(x), x: Math.round(q.x), y: Math.round(q.y), ...(players[id].soc.mute ? {} : talk(q)) }));
+    return { me: { x: Math.round(me.x), y: Math.round(me.y), ...talk(me) }, online: online(), ch: me.ch, chans: channels(), others: near, talk: heard(id, me.ch, Number(since) || 0), hunt: { ...s, now: now(), items: e ? e.items : [], got: h ? h.got[id] || {} : {}, cap: e ? Object.fromEntries(Object.keys(e.made).map((k) => [k, capOf(k, e)])) : {}, hours: SAN.HOURS } };
   }
   return { card, visit, social, chat, friends, map, scene, hunt, slot, target, online, at };
 };

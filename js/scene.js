@@ -20,10 +20,10 @@
 
   const images = {};
   const image = (name) => {
-    if (!images[name]) { images[name] = new Image(); const it = /^(hero|pet)-/.test(name) && [...DM.HEROES, ...DM.PETS].find((x) => name === (DM.HEROES.includes(x) ? 'hero-' : 'pet-') + x.id); images[name].src = it ? it.src : `assets/${name}.webp`; }
+    if (!images[name]) { const own = name.startsWith('hero-') && DM.m3 && DM.m3.face(name.slice(5), DM.net.team().look).canvas; if (own) { images[name] = own; return own; } images[name] = new Image(); const it = /^(hero|pet)-/.test(name) && [...DM.HEROES, ...DM.PETS].find((x) => name === (DM.HEROES.includes(x) ? 'hero-' : 'pet-') + x.id); images[name].src = it ? it.src : `assets/${name}.webp`; }
     return images[name];
   };
-  const loaded = (im) => im.complete && im.naturalWidth > 0;
+  const loaded = (im) => im.nodeName === 'CANVAS' || (im.complete && im.naturalWidth > 0), wide = (im) => im.naturalWidth || im.width, tall = (im) => im.naturalHeight || im.height;
 
   // Bản đổi màu và bản trắng (để chớp khi trúng đòn), vẽ sẵn một lần.
   const baked = {};
@@ -33,14 +33,14 @@
     if (!loaded(im)) return null;
     const make = (white) => {
       const c = document.createElement('canvas');
-      c.width = im.naturalWidth; c.height = im.naturalHeight;
+      c.width = wide(im); c.height = tall(im);
       const g = c.getContext('2d');
       if (hue && 'filter' in g) g.filter = `hue-rotate(${hue}deg) saturate(1.15)`;
       g.drawImage(im, 0, 0);
       if (white) { g.filter = 'none'; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
       return c;
     };
-    return (baked[key] = { im: make(false), white: make(true), w: im.naturalWidth, h: im.naturalHeight });
+    return (baked[key] = { im: make(false), white: make(true), w: wide(im), h: tall(im) });
   }
 
   const glows = {};
@@ -55,6 +55,8 @@
   }
 
   DM.scene = (canvas) => {
+    // Đồ mặc có thể đã đổi từ lượt trước, nên vẽ lại ảnh anh hùng.
+    for (const box of [images, baked]) for (const k of Object.keys(box)) if (k.startsWith('hero-')) delete box[k];
     // Tải trước để địch không hiện trễ khi vào tầng mới.
     [...DM.battle.FOES.map((f) => f.src), 'hero-' + DM.net.team().hero, 'pet-' + DM.net.team().pet, 'bg-thap'].forEach(image);
     const g = canvas.getContext('2d'), fx = DM.fx(g);
@@ -151,10 +153,10 @@
     function backdrop(b) {
       const im = image('bg-thap'), sway = calm.matches ? 0 : Math.sin(t * 0.25) * 5;
       if (loaded(im)) g.drawImage(im, -10 + sway, -14, W + 20, H + 28);
-      const n = b ? b.floor : 0, boss = b && b.foe.boss;
+      const n = b ? b.floor % 10 : 0, boss = b && b.foe.boss;
       const tint = boss ? 'rgba(60,6,30,0.42)' : n > 5 ? 'rgba(8,20,70,0.38)' : null;
       if (tint) { g.fillStyle = tint; g.fillRect(0, 0, W, H); }
-      if (n === DM.battle.FLOORS - 1 && !calm.matches) {
+      if (n === 9 && !calm.matches) {
         if (Math.random() < 0.006) bolt = 0.2;
         if (bolt > 0) { g.fillStyle = `rgba(200,215,255,${bolt})`; g.fillRect(0, 0, W, H); }
         g.strokeStyle = 'rgba(190,215,255,0.28)'; g.lineWidth = 1; g.beginPath();
@@ -280,7 +282,7 @@
       const cat = Math.sin(clamp(pet.lunge) * Math.PI);
       drawSprite(sprite('pet-' + petId), 40 + cat * 70, GROUND + 6 - cat * 34 - Math.abs(Math.sin(t * 2.7)) * 4, 74, 68, { rot: cat * 0.25 });
       if (hero.dodge > 0) for (let i = 1; i < 4; i++) drawSprite(sprite('hero-' + heroId), hx + i * 16, hy, 158, 180, { alpha: hero.dodge * 0.22 / i });
-      { const c = DM.byId(DM.HEROES, heroId).color, q = g.createRadialGradient(hx, hy - 88, 16, hx, hy - 88, 108); q.addColorStop(0, c + '88'); q.addColorStop(1, c + '00'); g.fillStyle = q; g.beginPath(); g.arc(hx, hy - 88, 108, 0, 7); g.fill(); }
+      if (!dead) fx.halo(hx, hy, DM.byId(DM.HEROES, heroId).color, t, b && b.charge >= 100 ? 1 : 0.7);
       drawSprite(sprite('hero-' + heroId), hx, hy, 158, 180, { rot: swing * 0.13 - hero.back * 0.006 + (dead ? -0.5 : 0), sx: 1 - breath, sy: 1 + breath, alpha: dead ? 0.55 : 1, white: hero.white });
       if (b && (hero.guard > 0 || b.safe > 0 || b.shield >= 1)) {
         const k = Math.max(hero.guard, b.safe > 0 ? 0.7 : 0.22);

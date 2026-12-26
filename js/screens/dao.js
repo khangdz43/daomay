@@ -15,10 +15,11 @@
 
   // Mục tiêu lớn tiếp theo, đổi dần theo tiến trình.
   function mainGoal() {
-    const d = save.data;
-    if (d.best < 5) return { icon: '<img src="assets/foe-nguoi-da.webp" alt="">', title: 'Hạ Người Đá Cổ', percent: d.best * 20, note: `Trùm tầng 5, kỷ lục: tầng ${d.best}`, cta: link('leo-thap', 'Leo tháp') };
-    if (!d.wins) return { icon: '<img src="assets/foe-ca-voi-bao.webp" alt="">', title: 'Hạ Cá Voi Bão', percent: d.best * 10, note: `Trùm tầng 10, kỷ lục: tầng ${d.best}`, cta: link('leo-thap', 'Leo tháp') };
-    return { icon: '<img src="assets/foe-ca-voi-bao.webp" alt="">', title: d.ascMax < 5 || d.asc < 5 ? `Chinh phục Mây ${d.ascMax}` : 'Chinh phục Mây 5', percent: d.ascMax * 20, note: `Thắng ${d.wins} lượt, combo x${d.bestCombo}`, cta: link('leo-thap', 'Leo tháp') };
+    const a = DM.net.acct();
+    if (DM.jr.mocReady(a)) return { icon: '🎁', title: `Quà mốc tầng ${((a.jr.m || 0) + 1) * 5}`, percent: 100, note: `Bạn đã qua tầng ${a.tower}`, cta: '<button class="btn-gold btn-gold--small" data-act="jrClaim" data-arg="moc">Nhận</button>' };
+    const best = a.tower || 0, next = (Math.floor(best / 5) + 1) * 5, foe = DM.battle.foeAt(next - 1);
+    if (best < 5) return { icon: '<img src="assets/foe-nguoi-da.webp" alt="">', title: 'Hạ Người Đá Cổ', percent: best * 20, note: `Trùm tầng 5, đã qua: tầng ${best}`, cta: link('leo-thap', 'Leo tháp') };
+    return { icon: `<img src="assets/${foe.src}.webp" alt="">`, title: `Hạ ${foe.name}`, percent: (best % 5) * 20, note: `Trùm tầng ${next}, đã qua: tầng ${best}`, cta: link('leo-thap', 'Leo tháp') };
   }
 
   function questGoal() {
@@ -31,7 +32,7 @@
   }
 
   const LINES = ['Leo tháp thôi!', 'Hôm nay gió đẹp ghê.', 'Nhìn vòng sáng mà đỡ nhé!', 'Đòn Hoàn hảo là đã nhất!', 'Ghép phước lành sẽ mạnh lắm.'];
-  let tick, hush;
+  let tick, hush, live;
 
   function gain(ctx, r, tune) {
     if (!r) return;
@@ -41,8 +42,8 @@
 
   DM.screen('dao', {
     title: 'Đảo',
-    state: () => ({ toast: '', n: 0, say: '', hop: 0 }),
-    enter: (ctx) => { tick = setInterval(() => ctx.set({}), 20000); },
+    state: () => ({ toast: '', n: 0, say: '', hop: 0, flat: false }),
+    enter: (ctx) => { const el = document.querySelector('.island-live'); live = DM.m3.stage(el); el.onclick = () => ctx.def.actions.poke(ctx); if (!live) ctx.set({ flat: true }); tick = setInterval(() => ctx.set({}), 20000); },
     leave: () => { clearInterval(tick); clearTimeout(hush); },
     actions: {
       collect(ctx) {
@@ -59,7 +60,7 @@
       }
     },
     view(s) {
-      const team = DM.net.team(), hc = DM.account.card(DM.net.acct(), DM.net.acct().hero), hero = DM.byId(DM.HEROES, team.hero), pet = DM.byId(DM.PETS, team.pet), st = DM.account.statsOf(DM.net.acct()), ready = save.harvestReady();
+      const team = DM.net.team(), hc = DM.account.card(DM.net.acct(), DM.net.acct().hero), hero = DM.byId(DM.HEROES, team.hero), pet = DM.byId(DM.PETS, team.pet), st = DM.account.statsOf(DM.net.acct()), ready = save.harvestReady(), can = DM.can, now = DM.jr.step(DM.net.acct()), at = now ? DM.net.acct().jr.i : 99, dot = (p) => (DM.ui.jrNew(p) ? ' is-new' : ''), day = DM.jr.dayReady(DM.net.acct(), Date.now());
       return `
       <img class="backdrop backdrop--drift" src="assets/bg-dao.webp" alt="">
       <div class="sunbeam"></div>
@@ -74,23 +75,25 @@
       <div class="island-stats"><i>❤️ ${DM.ui.num(st.hp)}</i><i>🛡️ ${st.def}</i><i>⚡ ${DM.ui.num(st.aspd)}</i><i>🎯 ${st.crit}%</i><i>🐾 ${team.star}★</i></div>
       <button class="icon-btn island-mute" data-act="mute" aria-label="${sound.muted() ? 'Bật âm thanh' : 'Tắt âm thanh'}">${sound.muted() ? '🔇' : '🔊'}</button>
       <div class="aura island-aura tier-${hero.tier}"></div>
-      <div class="shadow island-hero-shadow"></div>
+      <div class="island-live" data-key="g3" data-own="1" role="img" aria-label="Anh hùng ${hero.name} và ${pet.name}"></div>
+      ${s.flat ? `      <div class="shadow island-hero-shadow"></div>
       <button class="island-hero is-alive" data-act="poke" aria-label="Anh hùng ${hero.name}"><img class="hop-${s.hop % 2}" src="${hero.src}" alt=""></button>
       <div class="shadow island-pet-shadow"></div>
-      <img class="island-pet is-bouncy" src="${pet.src}" alt="Pet ${pet.name}">
+      <img class="island-pet is-bouncy" src="${pet.src}" alt="${pet.name}">` : ''}
       ${s.say ? `<div class="bubble" data-key="say-${s.hop}">${s.say}</div>` : ''}
       <a class="btn-gold island-tower is-calling" href="#/leo-thap">⚔️ Tháp Mây</a>
-      <a class="btn-teal island-breed" href="#/ban-do">🗺️ Bản đồ</a>
-      <a class="btn-teal island-farm" href="#/vuon">🌱 Vườn</a>
-      <a class="icon-btn island-mail" href="#/ban-be" aria-label="Bạn bè và tin nhắn">💬</a>
-      <a class="btn-teal island-arena" href="#/dau-truong">🥊 Đấu P2P</a>
-      <a class="btn-teal island-board" href="#/bxh">🏆 Xếp hạng</a>
+      ${can('ban-do') ? `<a class="btn-teal island-breed${dot('ban-do')}" href="#/ban-do">🌏 Ra thế giới</a>` : ''}
+      ${can('vuon') ? `<a class="btn-teal island-farm${dot('vuon')}" href="#/vuon">🌱 Nông trại</a>` : ''}
+      ${can('ban-be') ? `<a class="icon-btn island-mail${dot('ban-be')}" href="#/ban-be" aria-label="Bạn bè và tin nhắn">💬</a>` : ''}
+      ${day ? '<button class="icon-btn island-day" data-act="jrClaim" data-arg="day" aria-label="Nhận quà ngày hôm nay">🎁</button>' : ''}
+      ${can('dau-truong') ? `<a class="btn-teal island-arena${dot('dau-truong')}" href="#/dau-truong">🥊 Đấu P2P</a>` : ''}
+      ${can('bxh') ? `<a class="btn-teal island-board${dot('bxh')}" href="#/bxh">🏆 Xếp hạng</a>` : ''}
       <a class="btn-teal island-team" href="#/doi-hinh">Đội hình</a>
-      ${ready < 10
+      ${at < 3 ? '' : ready < 10
         ? '<div class="harvest harvest--empty">Đang luyện tập, đầy sau 8 giờ</div>'
         : `<button class="harvest" data-act="collect"><span>+${ready} EXP</span>Nhận EXP</button>`}
       ${s.toast ? `<div class="toast" data-key="toast-${s.n}">${s.toast}</div>` : ''}
-      <div class="goals">${goal(mainGoal())}${goal(questGoal())}</div>
+      <div class="goals">${now ? DM.ui.goalCard() : goal(mainGoal())}${at < 3 ? '' : goal(questGoal())}</div>
       ${DM.ui.nav('dao')}`;
     }
   });

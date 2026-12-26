@@ -6,10 +6,15 @@
 node may-chu.js
 ```
 
-Mở `http://localhost:8787`. Tài khoản thử: `http://localhost:8787/?acc=test1` và `?acc=test2`.
+Mở `http://localhost:8787`. Tài khoản thử: `http://localhost:8787/?acc=test1` và `?acc=test2`. Muốn chơi như người mới tinh: `?acc=moi`, `?acc=moi2`, `?acc=moi3`... (chỉ có tác dụng trên máy của mình).
 
 - Dữ liệu ở `du-lieu/nguoi-choi.json`, sổ cái ở `du-lieu/so-cai.jsonl`. Lần chạy đầu của bản mới tự chép dữ liệu cũ sang `du-lieu/nguoi-choi.truoc-ngu-hanh.json` rồi mới nâng cấp.
 - Muốn quay lại dữ liệu cũ: tắt máy chủ, đổi tên bản sao lưu đó về `nguoi-choi.json` và dùng lại mã nguồn cũ.
+- Bản làng 3D hạ `test1`, `test2` một lần về 1.500 H, anh hùng cấp 10, pet cấp 5, 1.200 điểm hạng. Trước khi hạ, máy chủ chép dữ liệu sang `du-lieu/nguoi-choi.truoc-ha-cap.json`. Người chơi khác không bị đụng tới.
+- Bản độ hiếm nâng cấp dữ liệu một lần nữa, chép dữ liệu cũ sang `du-lieu/nguoi-choi.truoc-do-mac.json` trước khi đổi. Lệnh bán anh hùng còn treo ở Chợ được hủy và trả anh hùng về cho chủ.
+- Thế giới và nông trại 3D: kéo vòng tròn góc trái, chạm xuống đất hoặc dùng phím WASD để đi; kéo màn hình để xoay; lại gần tinh thể là tự nhặt; nút 💬 mở khung chat của kênh (giữ 30 câu gần nhất trong 15 phút, chỉ ở bộ nhớ máy chủ). Ở nông trại, đứng gần luống đất, gà, chuồng, ao hay nhà thì nút việc làm được mới hiện ra.
+- Làng chia kênh: tới 30 người thì người mới vào kênh kế tiếp, mỗi kênh tối đa 40 người, nhiều nhất 20 kênh (`KENH` trong `luat/cau-hinh.js`). Người chơi bấm nút Kênh để tự đổi. Các kênh cùng chạy trên một máy chủ, giúp mỗi người bớt phải tải và vẽ người khác, chứ không phải nhiều máy dự phòng: máy chủ này tắt thì mọi kênh đều tắt.
+- Địa hình làng ở `js/dia-hinh.js`, máy chủ và trình duyệt dùng chung. Mô hình anh hùng ở `js/nhan-vat-3d.js`, con vật ở `js/con-vat-3d.js`, nhà và cây ở `js/mau-3d.js`. Ảnh thẻ `assets/the-*.webp` chụp từ các mô hình đó, nên sửa mô hình thì cần chụp lại.
 - Mọi con số cân bằng ở `luat/cau-hinh.js`, sửa xong khởi động lại máy chủ.
 
 Kiểm tra tự động (chạy trên bản sao, không đụng dữ liệu thật):
@@ -22,6 +27,27 @@ node kiem-tra/luat.js
 node kiem-tra/may-chu.js
 ```
 
+## Hành trình tân thủ
+
+Bảng bước, quà và mốc mở khóa nằm ở `js/hanh-trinh.js`; luật trao quà và khóa ở `luat/hanh-trinh.js`.
+
+- 18 bước, 4 chương: lên tháp, dựng nông trại, ra thế giới, vững tay. Mỗi bước có quà, nhận một lần, máy chủ tự kiểm.
+- Tính năng mở dần: Tủ đồ (bước 1), Cửa hàng, Mở trứng, Ví (4), Bộ sưu tập (5), Nông trại (6), Chuồng gà (8), Ao cá (11), Nâng nhà, Thế giới, Bạn bè (12), Đấu P2P, Xếp hạng (14), Chợ P2P (15).
+- 3 cây, 1 con gà và 1 lứa cá đầu tiên lớn trong 40 giây, sau đó theo giờ bình thường.
+- Quà 7 ngày đầu, nghỉ một ngày không mất lượt. Xong Hành trình thì cứ 5 tầng tháp mới có một quà mốc.
+- Quà gồm xu, EXP, đồ, tinh thể, nông sản và vé mở trứng. Quà không có H nên không rút ra Pi được.
+- Người đã rành bấm "mở hết tính năng"; riêng Chợ P2P vẫn đợi bước 15 để tránh lập tài khoản phụ chuyển quà.
+- Tài khoản có từ trước được mở sẵn tất cả. Dữ liệu cũ được chép sang `du-lieu/nguoi-choi.truoc-hanh-trinh.json` trước khi nâng cấp.
+
+## Luật chơi chính
+
+- **Trứng Bí Ẩn**: 200 H, cứ 7 ngày tăng 10 H, trần 600 H, cả máy chủ mở tối đa 60 quả mỗi ngày (`TRUNG` trong `luat/cau-hinh.js`). Tỉ lệ cố định: Phổ biến 50%, Hiếm 28%, Sử thi 15%, Huyền thoại 6%, Thần thoại 1%. Trùng đúng con và độ hiếm thì lên 1 sao, đã 5 sao thì đổi thành 5 tinh thể tím.
+- **12 con giáp**: mỗi con có đủ 5 độ hiếm và một lợi ích nông trại riêng, độ hiếm càng cao lợi ích và chỉ số càng lớn (`DM.RARITY`, `DM.FARM` trong `js/data.js`).
+- **Quần áo**: 5 bộ, mỗi bộ 7 món, giá 100 tới 1.000 xu, mua ở Cửa hàng. Mặc món nào hiện món đó trên người. Mỗi món có chỉ số đánh và lợi ích nông trại riêng (`js/trang-bi.js`).
+- **Tháp Mây**: không giới hạn tầng, trùm ở mỗi tầng thứ 5. Lưu tầng cao nhất đã qua, được chọn vào từ tầng 1 tới tầng kế tiếp. Mỗi lượt chỉ quay đồ cho 10 tầng cao nhất.
+- **Nhà**: 10 cấp, giá 40 tới 1.050 xu, mỗi cấp cây, gà, cá nhanh hơn 2%, thu thêm nông sản 3%, trứng nhân đôi 2%.
+- **Chợ P2P**: không bán anh hùng. Pet nở từ trứng khóa theo tài khoản, pet mua ở Cửa hàng thì bán được.
+
 ## Quản trị rút Pi
 
 1. Đặt biến môi trường `QUAN_TRI` bằng mã người chơi của quản trị viên (xem ở cuối màn Ví), nhiều người thì cách nhau dấu phẩy. Trên máy local, nếu không đặt thì `test1` là quản trị.
@@ -31,21 +57,32 @@ node kiem-tra/may-chu.js
 
 Yêu cầu của test1, test2 luôn gắn nhãn DEMO và chỉ nhận mã dạng `DEMO-0001`. Game không giữ khóa ví và không tự gửi Pi. Mã giao dịch chỉ được kiểm tra định dạng, chưa đối chiếu với blockchain.
 
+## Bật nạp bằng Pi
+
+1. Tạo ứng dụng trong Pi Developer Portal (`develop.pi` mở bằng Pi Browser), xác minh tên miền của game và lấy khóa API.
+2. Đặt khóa vào biến môi trường `PI_API_KEY` trên máy chủ rồi khởi động lại. Không ghi khóa vào mã nguồn hay đưa lên GitHub. Thử trên Pi Testnet thì đặt thêm `PI_SANDBOX=1`.
+3. Người chơi mở game trong Pi Browser, vào Ví, tab Nạp. Tỉ giá: 1 Pi = 100 H = 100 xu.
+
+Máy chủ đối chiếu số Pi, mã đơn, chiều trả và mạng với Pi, chỉ cộng tiền khi Pi xác nhận hoàn tất, và mỗi đơn chỉ cộng một lần. Chưa đặt khóa thì người thường không nạp được; `test1`, `test2` có nút Nạp DEMO, không có Pi thật. Quản trị xem đơn ở tab Nạp của trang quản trị. H nạp vào là H rút được.
+
 ## Nguồn vào và nguồn ra
+
+Chỉ anh hùng và Trứng Bí Ẩn tính bằng H, mọi thứ khác tính bằng xu.
 
 | Tài nguyên | Vào | Ra |
 |---|---|---|
-| H rút được | Số dư cũ; thưởng tuần, mùa; bán ở Chợ cho người trả bằng H rút được | Rút Pi, đổi sang xu, mua, nâng cấp, phí chợ 10% |
-| H tặng (không rút được) | 320 H lúc tạo tài khoản; 5 H lượt tháp đầu ngày qua tầng 5 | Như trên trừ rút Pi. Mua bán ở Chợ thì H tặng vẫn là H tặng |
-| xu | Đổi từ H (1:1, một chiều); 1 xu mỗi tầng tháp; bán trứng, lương thực cho người chơi khác; thưởng | Hạt 2 đến 4 xu, gà 10 xu, mở đất và chuồng, phí chợ 30% giảm dần tới 10% |
+| H rút được | Số dư cũ; nạp Pi; thưởng tuần, mùa; lệnh Chợ bằng H đăng từ bản cũ | Rút Pi, đổi sang xu, mua anh hùng, mở Trứng Bí Ẩn |
+| H tặng (không rút được) | 320 H lúc tạo tài khoản; 5 H lượt tháp đầu ngày qua tầng 5 | Như trên trừ rút Pi |
+| xu | Nạp Pi; đổi từ H (1:1, một chiều); 1 xu mỗi tầng tháp (2 xu từ tầng 21); bán mọi thứ ở Chợ; thưởng | Pet, quần áo, nâng cấp pet và trang bị, hạt 3 đến 5 xu, gà 15 xu, cá giống 5 đến 13 xu, mở đất, chuồng, ao, nâng nhà; phí chợ 10% (pet, trang bị, tinh thể) hoặc 30% giảm dần tới 10% (trứng, lương thực, cá) |
 | Tinh thể | Tháp (15 lượt có đồ mỗi ngày); săn 4, 12, 22 giờ Việt Nam; thưởng | 20 viên mỗi lần nâng sao |
 | Lương thực | Vườn, tháp | Gà, pet, lên cấp pet |
 | Trứng | Gà ăn no: 8 giờ một quả | Cho pet ăn, lên cấp pet, bán |
-| Trang bị | Tháp | Bán từ 2 sao |
+| Cá | Ao: cá rô 4 giờ, cá chép 8 giờ, cá trắm 16 giờ; cho ăn thì nhanh hơn 30% | Cho pet ăn, bán |
+| Trang bị | Cửa hàng, tháp | Bán từ 2 sao |
 
-Nuôi gà: thức ăn khoảng 5,2 xu mỗi ngày, được 3 trứng (giá gốc 9 xu), lãi khoảng 3,8 xu trước phí chợ. Xu không đổi ngược thành H nên lãi vườn không tạo ra Pi.
+Nuôi gà: thức ăn khoảng 6,9 xu mỗi ngày, được 3 trứng (giá gốc 12 xu), lãi khoảng 5,1 xu trước phí chợ. Xu không đổi ngược thành H nên lãi vườn không tạo ra Pi.
 
 ## Việc chủ game cần quyết định
 
 - `MUA.H_RUT_DUOC` đang bật: H thưởng tuần và mùa rút được, chủ game trả bằng Pi thật. Tối đa 190 H (1,9 Pi) mỗi tuần và 1.080 H (10,8 Pi) mỗi mùa khi đủ người nhận. Muốn dừng thì đổi thành `false`, thưởng trả từ lúc đó sẽ không rút được. Điều kiện nhận thưởng ở `MUA.NEED` và `MUA.AGE`: tuần cần 5 trận với 3 đối thủ trong 2 ngày, mùa cần 20 trận với 6 đối thủ trong 5 ngày; mỗi đối thủ chỉ tính 3 trận (tuần) hoặc 5 trận (mùa), tài khoản dưới 3 ngày không được nhận và không được tính là đối thủ. Điều kiện này làm gian lận khó hơn chứ không chặn hết, nên vẫn nên xem lại trước khi duyệt rút.
-- Game chưa có cách nạp Pi để lấy H.
+- Nạp Pi đã viết theo tài liệu chính thức nhưng chưa chạy với Pi thật. Nên thử trọn một lần trên Pi Testnet trước khi mở cho người chơi.

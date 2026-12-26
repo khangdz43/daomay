@@ -74,7 +74,7 @@
             <div class="goal__note">${esc(me.name)}, thắng ${me.win}, thua ${me.loss}${next ? `, còn ${next.at - me.rating} điểm lên ${next.name}` : ''}</div></div>` : '<div class="muted">Đang vào đấu trường…</div>'}
         </div>
         <div class="panel team ${tierClass(hero.tier)}">
-          <div class="team__stage stage arena-stage"><div class="rays"></div><div class="aura"></div><img class="team__hero is-alive" src="${hero.src}" alt="${hero.name}"><img class="team__pet is-bouncy" src="${pet.src}" alt="${pet.name}"></div>
+          <div class="team__stage stage arena-stage"><div class="rays"></div><div class="aura"></div><img class="team__hero is-alive" src="${DM.m3.face(d.hero, d.look).src}" alt="${hero.name}"><img class="team__pet is-bouncy" src="${pet.src}" alt="${pet.name}"></div>
           <div class="team__info">
             <div class="kid__name">${hero.name} ${rank({ lv: d.level })} và ${pet.name} ${rank({ star: d.star })}</div>
             <div class="gold">Lực chiến ${num(P.power(st))}</div>
@@ -92,7 +92,7 @@
   }
 
   const search = (s) => `
-    <div class="searching"><div class="radar"><img src="${DM.byId(DM.HEROES, net.team().hero).src}" alt=""></div>
+    <div class="searching"><div class="radar"><img src="${DM.m3.face(net.team().hero, net.team().look).src}" alt=""></div>
       <h2>Đang tìm đối thủ</h2><div class="muted">Hạng ${P.tier(s.me.rating).name}, khoảng ${num(s.me.rating)} điểm</div>
       <div class="searching__n">${s.wait} giây</div>
       <button class="btn-blue" data-act="cancel">Hủy tìm trận</button></div>`;
@@ -117,7 +117,7 @@
     state: () => ({ ui: 'lobby', me: null, wait: 0, note: '', ch: 0, cd: 0, danger: false, result: null }),
     enter(ctx) {
       last = performance.now();
-      const loop = (n) => { const dt = Math.min(0.05, Math.max(0, (n - last) / 1000)); last = n; if (scene) scene.draw(dt); frame = requestAnimationFrame(loop); };
+      const loop = (n) => { const dt = Math.min(0.05, Math.max(0, (n - last) / 1000)); last = n; frame = requestAnimationFrame(loop); if (scene) scene.draw(dt); }; // hẹn khung sau trước khi vẽ, một khung lỗi không làm trận đứng hình
       frame = requestAnimationFrame(loop);
       onKey = (e) => {
         const act = { ArrowLeft: 'guard', a: 'guard', ' ': 'ult', ArrowUp: 'ult', w: 'ult' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];

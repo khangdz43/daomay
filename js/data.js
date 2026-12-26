@@ -3,43 +3,72 @@ window.DM = window.DM || {};
 
 DM.BALANCE = 320; // Hub tặng cho tài khoản mới, tiêu được nhưng không rút ra Pi được
 DM.STARTER_XU = 60;
-DM.HERO_PRICE = 1000;
+DM.HUB_PER_PI = 100; // 1 Pi = 100 H = 100 xu
+DM.HERO_PRICE = 1000; // chỉ anh hùng và Trứng Bí Ẩn tính bằng H, mọi thứ khác bằng xu
 
 // Mã thẻ (id) giữ nguyên từ bản cũ để không mất anh hùng của ai: Vân -> Kim, Lam -> Thủy, Nguyệt -> Thổ.
 // `beats` là hệ bị khắc. Màu từng hệ nằm trong css/ngu-hanh.css (.tier-kim, ...).
+// Ảnh thẻ (assets/the-*.webp) chụp từ mô hình trong js/nhan-vat-3d.js và js/con-vat-3d.js.
 DM.HEROES = [
-  { id: 'van', name: 'Kim', old: 'Vân', el: 'Kim', tier: 'kim', beats: 'moc', color: '#FFE9A8', src: 'assets/hero-van.webp', price: DM.HERO_PRICE, about: 'Sát thủ chí mạng, đòn sắc và nhanh' },
-  { id: 'moc', name: 'Mộc', old: 'Mộc', el: 'Mộc', tier: 'moc', beats: 'nguyet', color: '#8BE07A', src: 'assets/hero-moc.webp', price: DM.HERO_PRICE, about: 'Bền bỉ, vừa đánh vừa hồi máu' },
-  { id: 'lam', name: 'Thủy', old: 'Lam', el: 'Thủy', tier: 'thuy', beats: 'hoa', color: '#6CC8FF', src: 'assets/hero-lam.webp', price: DM.HERO_PRICE, about: 'Khống chế, làm địch ra đòn chậm' },
-  { id: 'hoa', name: 'Hỏa', old: 'Hỏa', el: 'Hỏa', tier: 'hoa', beats: 'van', color: '#FF8A3D', src: 'assets/hero-hoa.webp', price: DM.HERO_PRICE, about: 'Sát thương lớn và thiêu đốt' },
-  { id: 'nguyet', name: 'Thổ', old: 'Nguyệt', el: 'Thổ', tier: 'tho', beats: 'lam', color: '#E0AE62', src: 'assets/hero-tho.webp', price: DM.HERO_PRICE, about: 'Lì đòn, giảm nửa sát thương sau chiêu' }
+  { id: 'van', name: 'Kim', old: 'Vân', el: 'Kim', tier: 'kim', beats: 'moc', color: '#FFE9A8', src: 'assets/the-van.webp', price: DM.HERO_PRICE, about: 'Sát thủ chí mạng, đòn sắc và nhanh' },
+  { id: 'moc', name: 'Mộc', old: 'Mộc', el: 'Mộc', tier: 'moc', beats: 'nguyet', color: '#8BE07A', src: 'assets/the-moc.webp', price: DM.HERO_PRICE, about: 'Bền bỉ, vừa đánh vừa hồi máu' },
+  { id: 'lam', name: 'Thủy', old: 'Lam', el: 'Thủy', tier: 'thuy', beats: 'hoa', color: '#6CC8FF', src: 'assets/the-lam.webp', price: DM.HERO_PRICE, about: 'Khống chế, làm địch ra đòn chậm' },
+  { id: 'hoa', name: 'Hỏa', old: 'Hỏa', el: 'Hỏa', tier: 'hoa', beats: 'van', color: '#FF8A3D', src: 'assets/the-hoa.webp', price: DM.HERO_PRICE, about: 'Sát thương lớn và thiêu đốt' },
+  { id: 'nguyet', name: 'Thổ', old: 'Nguyệt', el: 'Thổ', tier: 'tho', beats: 'lam', color: '#E0AE62', src: 'assets/the-nguyet.webp', price: DM.HERO_PRICE, about: 'Lì đòn, giảm nửa sát thương sau chiêu' }
 ];
 
-// kind: giap (12 con giáp), db (đặc biệt), co (pet mùa đầu). `rate` là tỉ lệ (%) ra từ Trứng Bí Ẩn.
-const pet = (id, name, tier, kind, price, exp, rate, trait, ext = 'svg') => ({ id, name, tier, kind, src: `assets/pet-${id}.${ext}`, price, exp, rate, trait });
+// Độ hiếm. id giữ nguyên từ bản cũ vì đã nằm trong dữ liệu và tên lớp CSS.
+// rate: tỉ lệ (%) cố định khi mở Trứng Bí Ẩn. k: hệ số chỉ số chiến đấu. farm: hệ số lợi ích nông trại. price: xu. exp: % EXP thêm ở tháp.
+DM.RARITY = [
+  { id: 'Common', name: 'Phổ biến', rate: 50, k: 1, farm: 1, price: 180, exp: 5 },
+  { id: 'Rare', name: 'Hiếm', rate: 28, k: 1.25, farm: 1.5, price: 550, exp: 10 },
+  { id: 'Epic', name: 'Sử thi', rate: 15, k: 1.55, farm: 2, price: 1300, exp: 15 },
+  { id: 'Legendary', name: 'Huyền thoại', rate: 6, k: 1.9, farm: 3, price: 3600, exp: 20 },
+  { id: 'Legacy', name: 'Thần thoại', rate: 1, k: 2.4, farm: 4, price: 9500, exp: 30 }
+];
+DM.rarity = (id) => DM.RARITY.find((x) => x.id === id);
+DM.tierName = (id) => (DM.rarity(id) || { name: id }).name;
+
+// Lợi ích nông trại. max: tổng cộng mọi nguồn (pet, đồ mặc, nhà) không vượt quá số này.
+DM.FARM = {
+  time: { icon: '🌱', name: 'Cây lớn nhanh hơn', max: 50 }, crop: { icon: '🧺', name: 'Cơ hội thu thêm 1 nông sản', max: 80 }, seed: { icon: '💰', name: 'Giảm giá hạt giống', max: 50 }, back: { icon: '♻️', name: 'Cơ hội giữ lại hạt khi trồng', max: 60 },
+  lay: { icon: '🐔', name: 'Gà đẻ nhanh hơn', max: 50 }, egg: { icon: '🥚', name: 'Cơ hội trứng nhân đôi', max: 60 }, feed: { icon: '🌽', name: 'Cơ hội cho gà ăn không tốn', max: 60 }, guard: { icon: '🛡️', name: 'Gà chịu đói lâu hơn', max: 100 },
+  fish: { icon: '🐟', name: 'Cá lớn nhanh hơn', max: 50 }, catch: { icon: '🎣', name: 'Cơ hội vớt được 2 con', max: 60 }, cost: { icon: '🔨', name: 'Giảm giá mở đất, chuồng, ao, nhà', max: 40 }
+};
+DM.farmText = (f) => Object.entries(f || {}).filter(([, v]) => v).map(([k, v]) => `${DM.FARM[k].icon} ${DM.FARM[k].name} ${(Math.round(v * 10) / 10).toLocaleString('vi-VN')}%`);
+
+// Tên pet dùng tiếng Việt thuần. Mã (id) giữ nguyên nên không mất pet của ai.
+// kind: giap (12 con giáp), db (đặc biệt), co (pet mùa đầu). Con giáp có đủ 5 độ hiếm, độ hiếm nằm trên từng thẻ (`r`);
+// `tier` ở đây là độ hiếm của thẻ đời cũ chưa ghi `r`. farm: [lợi ích nông trại riêng, % ở bậc Phổ biến].
+const pet = (id, name, tier, kind, trait, farm) => ({ id, name, tier, kind, src: `assets/the-${id}.webp`, price: DM.rarity(tier).price, exp: DM.rarity(tier).exp, trait, farm });
 DM.PETS = [
-  pet('ty', 'Tý', 'Common', 'giap', 150, 5, 14, 'Tai thính'),
-  pet('suu', 'Sửu', 'Common', 'giap', 150, 5, 12, 'Sừng khỏe'),
-  pet('dan', 'Dần', 'Epic', 'giap', 1100, 15, 2, 'Vằn hổ'),
-  pet('meo-may', 'Mão', 'Common', 'giap', 150, 5, 14, 'Lông mây bồng', 'webp'),
-  pet('rong-con', 'Thìn', 'Legacy', 'giap', 8000, 30, 1, 'Cánh rồng vàng', 'webp'),
-  pet('ti-ran', 'Tỵ', 'Epic', 'giap', 1100, 15, 2, 'Vảy ngọc'),
-  pet('ngo', 'Ngọ', 'Rare', 'giap', 450, 10, 5, 'Bờm gió'),
-  pet('mui', 'Mùi', 'Common', 'giap', 150, 5, 12, 'Lông xoăn'),
-  pet('than', 'Thân', 'Rare', 'giap', 450, 10, 5, 'Đuôi dài'),
-  pet('dau', 'Dậu', 'Common', 'giap', 150, 5, 12, 'Mào đỏ'),
-  pet('tuat', 'Tuất', 'Rare', 'giap', 450, 10, 5, 'Mũi thính'),
-  pet('hoi', 'Hợi', 'Common', 'giap', 150, 5, 12, 'Mũi hồng'),
-  pet('phuong-hoang', 'Phượng Hoàng', 'Legendary', 'db', 3000, 20, 0, 'Lửa tái sinh'),
-  pet('dai-bang', 'Đại Bàng', 'Legendary', 'db', 3000, 20, 0, 'Mắt trời cao'),
-  pet('lan', 'Lân', 'Legendary', 'db', 3000, 20, 0, 'Sừng cát tường'),
-  pet('rua-ngoc', 'Kim Quy', 'Legendary', 'db', 3000, 20, 0, 'Mai ngọc xanh', 'webp'),
-  pet('cu-den', 'Cú Đèn', 'Rare', 'co', 450, 10, 3, 'Mắt phát sáng', 'webp'),
-  pet('cao-lua', 'Cáo Lửa', 'Epic', 'co', 1100, 15, 1, 'Đuôi rực lửa', 'webp')
+  pet('ty', 'Chuột', 'Common', 'giap', 'Tai thính', ['seed', 6]),
+  pet('suu', 'Trâu', 'Common', 'giap', 'Sừng khỏe', ['time', 4]),
+  pet('dan', 'Cọp', 'Epic', 'giap', 'Vằn hổ', ['guard', 12]),
+  pet('meo-may', 'Mèo', 'Common', 'giap', 'Lông mây bồng', ['catch', 6]),
+  pet('rong-con', 'Rồng', 'Legacy', 'giap', 'Cánh rồng vàng', ['all', 1.5]),
+  pet('ti-ran', 'Rắn', 'Epic', 'giap', 'Vảy ngọc', ['back', 7]),
+  pet('ngo', 'Ngựa', 'Rare', 'giap', 'Bờm gió', ['cost', 5]),
+  pet('mui', 'Dê', 'Common', 'giap', 'Lông xoăn', ['feed', 7]),
+  pet('than', 'Khỉ', 'Rare', 'giap', 'Đuôi dài', ['crop', 8]),
+  pet('dau', 'Gà', 'Common', 'giap', 'Mào đỏ', ['lay', 4]),
+  pet('tuat', 'Chó', 'Rare', 'giap', 'Mũi thính', ['egg', 6]),
+  pet('hoi', 'Lợn', 'Common', 'giap', 'Mũi hồng', ['fish', 4]),
+  pet('phuong-hoang', 'Chim Lửa', 'Legendary', 'db', 'Lửa tái sinh'),
+  pet('dai-bang', 'Diều Hâu', 'Legendary', 'db', 'Mắt trời cao'),
+  pet('lan', 'Nghê', 'Legendary', 'db', 'Sừng cát tường'),
+  pet('rua-ngoc', 'Rùa', 'Legendary', 'db', 'Mai ngọc xanh'),
+  pet('cu-den', 'Cú Đèn', 'Rare', 'co', 'Mắt phát sáng'),
+  pet('cao-lua', 'Cáo Lửa', 'Epic', 'co', 'Đuôi rực lửa')
 ];
 
 DM.CROPS = {
   'ca-chua': { name: 'Cà chua', icon: '🍅' }, 'khoai-tay': { name: 'Khoai tây', icon: '🥔' }, ngo: { name: 'Ngô', icon: '🌽' }
+};
+
+// Cá nuôi trong ao: thả giống, đợi lớn rồi vớt. `en`: năng lượng khi cho pet ăn, `bond`: thân mật cộng thêm.
+DM.FISH = {
+  ro: { name: 'Cá rô', icon: '🐟', en: 40, bond: 1, color: '#7C8F4A' }, chep: { name: 'Cá chép', icon: '🐠', en: 70, bond: 2, color: '#F07A2C' }, tram: { name: 'Cá trắm', icon: '🐋', en: 100, bond: 4, color: '#5F7F9C' }
 };
 
 DM.STARTER_PETS = ['meo-may', 'cu-den']; // pet khóa, tặng kèm anh hùng đầu tiên
@@ -48,11 +77,17 @@ DM.byId = (list, id) => list.find((x) => x.id === id);
 // Hệ của hero a có khắc hệ của hero b không.
 DM.beats = (a, b) => { const h = DM.byId(DM.HEROES, a); return !!h && h.beats === b; };
 
-// Hai acc mạnh nhất để thử: mở ?acc=test1 và ?acc=test2. Chỉ có tác dụng trên máy của mình.
+// Hai acc để thử, sức ngang người chơi mới được vài ngày: mở ?acc=test1 và ?acc=test2. Chỉ có tác dụng trên máy của mình.
 DM.TEST_ACCS = {
-  test1: { name: 'Test Một', rating: 2400 },
-  test2: { name: 'Test Hai', rating: 2400 }
+  test1: { name: 'Test Một', rating: 1200 },
+  test2: { name: 'Test Hai', rating: 1200 }
 };
+// ?acc=moi (hoặc moi2, moi3...): chơi thử như người mới tinh, mỗi tên là một tài khoản riêng. Chỉ có tác dụng trên máy của mình.
+DM.MOI = (() => {
+  if (typeof location === 'undefined' || !['localhost', '127.0.0.1'].includes(location.hostname)) return '';
+  const acc = new URLSearchParams(location.search).get('acc') || '';
+  return /^moi\d{0,4}$/.test(acc) ? acc : '';
+})();
 DM.ACC = (() => {
   if (typeof location === 'undefined' || !['localhost', '127.0.0.1', ''].includes(location.hostname)) return null;
   const acc = new URLSearchParams(location.search).get('acc');

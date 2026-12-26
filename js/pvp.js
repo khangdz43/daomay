@@ -16,16 +16,31 @@
     hoa: { hp: 0, def: 0, aspd: 0.07, crit: 6 },
     nguyet: { hp: 0, def: 0, aspd: 0.06, crit: 5 }
   };
+  // Phần cộng của pet ở bậc Phổ biến, 1 sao, cấp 1. Nhân thêm theo độ hiếm, sao và cấp.
   const PET = {
-    ty: { hp: 45, def: 3, aspd: 0.04, crit: 2 }, suu: { hp: 80, def: 5, aspd: 0.01, crit: 1 }, 'meo-may': { hp: 60, def: 4, aspd: 0.03, crit: 2 },
-    mui: { hp: 70, def: 4, aspd: 0.02, crit: 2 }, dau: { hp: 50, def: 3, aspd: 0.03, crit: 3 }, hoi: { hp: 85, def: 4, aspd: 0.01, crit: 1 },
-    ngo: { hp: 60, def: 4, aspd: 0.06, crit: 3 }, than: { hp: 60, def: 4, aspd: 0.05, crit: 4 }, tuat: { hp: 75, def: 6, aspd: 0.03, crit: 3 }, 'cu-den': { hp: 70, def: 5, aspd: 0.04, crit: 4 },
-    dan: { hp: 80, def: 6, aspd: 0.04, crit: 7 }, 'ti-ran': { hp: 75, def: 6, aspd: 0.06, crit: 5 }, 'cao-lua': { hp: 80, def: 6, aspd: 0.05, crit: 6 },
-    'phuong-hoang': { hp: 100, def: 7, aspd: 0.06, crit: 6 }, 'dai-bang': { hp: 85, def: 6, aspd: 0.07, crit: 7 }, lan: { hp: 110, def: 9, aspd: 0.05, crit: 5 }, 'rua-ngoc': { hp: 120, def: 10, aspd: 0.04, crit: 4 },
-    'rong-con': { hp: 120, def: 9, aspd: 0.07, crit: 8 }
+    ty: { hp: 120, atk: 4, def: 6, aspd: 0.045, crit: 2.5 },
+    suu: { hp: 200, atk: 4, def: 10, aspd: 0.012, crit: 1.2 },
+    'meo-may': { hp: 140, atk: 4, def: 7, aspd: 0.035, crit: 2.5 },
+    mui: { hp: 160, atk: 4, def: 8, aspd: 0.025, crit: 2.2 },
+    dau: { hp: 130, atk: 5, def: 6, aspd: 0.035, crit: 3.2 },
+    hoi: { hp: 210, atk: 3, def: 8, aspd: 0.012, crit: 1.2 },
+    ngo: { hp: 140, atk: 5, def: 7, aspd: 0.055, crit: 2.8 },
+    than: { hp: 135, atk: 5, def: 7, aspd: 0.046, crit: 3.7 },
+    tuat: { hp: 165, atk: 5, def: 10, aspd: 0.028, crit: 2.8 },
+    'cu-den': { hp: 150, atk: 5, def: 8, aspd: 0.037, crit: 3.7 },
+    dan: { hp: 150, atk: 7, def: 8, aspd: 0.035, crit: 5.7 },
+    'ti-ran': { hp: 130, atk: 6, def: 8, aspd: 0.049, crit: 4.1 },
+    'cao-lua': { hp: 150, atk: 7, def: 8, aspd: 0.041, crit: 5 },
+    'phuong-hoang': { hp: 170, atk: 8, def: 8, aspd: 0.045, crit: 4.5 },
+    'dai-bang': { hp: 150, atk: 8, def: 7, aspd: 0.052, crit: 5.2 },
+    lan: { hp: 190, atk: 6, def: 11, aspd: 0.037, crit: 3.8 },
+    'rua-ngoc': { hp: 220, atk: 5, def: 13, aspd: 0.03, crit: 3 },
+    'rong-con': { hp: 170, atk: 7, def: 9, aspd: 0.046, crit: 5.2 }
   };
-  // Mỗi sao tăng 25% phần cộng thêm của pet, mỗi cấp pet tăng 0,8%.
-  const bonus = (id, star = 1, plv = 1) => { const b = HERO[id] || PET[id], k = HERO[id] ? 1 : (1 + 0.25 * (star - 1)) * (1 + 0.008 * (plv - 1)); return { hp: Math.round(b.hp * k), def: Math.round(b.def * k), aspd: +(b.aspd * k).toFixed(3), crit: Math.round(b.crit * k) }; };
+  const D = () => (typeof window !== 'undefined' ? window : global).DM;
+  const tierK = (id, r) => D().rarity(r || D().byId(D().PETS, id).tier).k;
+  // Mỗi sao tăng 25% phần cộng thêm của pet, mỗi cấp pet tăng 0,8%. r: độ hiếm của thẻ. Tốc đánh và chí mạng tăng chậm hơn theo độ hiếm.
+  const bonus = (id, star = 1, plv = 1, r = '') => { const h = HERO[id], b = h || PET[id], k = h ? 1 : (1 + 0.25 * (star - 1)) * (1 + 0.008 * (plv - 1)), q = h ? 1 : tierK(id, r), w = Math.sqrt(q); return { hp: Math.round(b.hp * k * q), atk: +((b.atk || 0) * k * q).toFixed(1), def: Math.round(b.def * k * q), aspd: +(b.aspd * k * w).toFixed(3), crit: Math.round(b.crit * k * w) }; };
   const ULT = {
     moc: { name: 'Rễ Hồi Xuân', x: 3.3, text: 'Đánh mạnh và hồi 7% máu' },
     lam: { name: 'Sóng Thần', x: 4.1, text: 'Đánh mạnh, địch đánh chậm 4 giây' },
@@ -52,12 +67,12 @@
   }
 
   // Chỉ số ra trận, dùng cho cả Đấu P2P và Tháp Mây.
-  // x: { plv: cấp pet, tired: pet đói nên không giúp, g: tổng trang bị }
+  // x: { plv: cấp pet, pr: độ hiếm pet, tired: pet đói nên không giúp, g: tổng trang bị }
   function stats(hero, pet, level = 1, star = 1, mul = 1, x = {}) {
-    const lv = Math.min(MAX_LEVEL, Math.max(1, level)) - 1, h = bonus(hero), p = x.tired ? { hp: 0, def: 0, aspd: 0, crit: 0 } : bonus(pet, star, x.plv), grow = 1 + 0.008 * lv;
+    const lv = Math.min(MAX_LEVEL, Math.max(1, level)) - 1, h = bonus(hero), p = x.tired ? { hp: 0, atk: 0, def: 0, aspd: 0, crit: 0 } : bonus(pet, star, x.plv, x.pr), grow = 1 + 0.008 * lv;
     const g = { hp: 0, atk: 0, def: 0, aspd: 0, crit: 0, hpP: 0, atkP: 0, ...x.g };
     return {
-      hp: Math.round((BASE.hp * grow + p.hp + g.hp) * (1 + g.hpP / 100) * mul), atk: +((BASE.atk * grow + g.atk) * (1 + g.atkP / 100) * mul).toFixed(1), def: Math.round(BASE.def + 0.2 * lv + p.def + g.def),
+      hp: Math.round((BASE.hp * grow + p.hp + g.hp) * (1 + g.hpP / 100) * mul), atk: +((BASE.atk * grow + p.atk + g.atk) * (1 + g.atkP / 100) * mul).toFixed(1), def: Math.round(BASE.def + 0.2 * lv + p.def + g.def),
       aspd: +(BASE.aspd + h.aspd + p.aspd + g.aspd).toFixed(2), crit: Math.round(BASE.crit + h.crit + p.crit + g.crit)
     };
   }
@@ -159,15 +174,15 @@
   // Đối thủ máy khi không ghép được người. `bot: true` luôn được giữ trong dữ liệu.
   function makeBot(me, rating, rng = Math.random, avoid = '') {
     const near = (table, id) => { const ids = Object.keys(table), at = ids.indexOf(id) + Math.floor(rng() * 3) - 1; return ids[Math.max(0, Math.min(ids.length - 1, at))]; };
-    const names = NAMES.filter((n) => n !== avoid), hero = near(HERO, me.hero), pet = near(PET, me.pet), level = Math.min(MAX_LEVEL, me.level + Math.floor(rng() * 2)), star = me.star, plv = (me.x && me.x.plv) || 1;
-    const mul = (power(stats(me.hero, me.pet, me.level, me.star, 1, me.x)) * BOT_EDGE) / power(stats(hero, pet, level, star, 1, { plv }));
-    return { name: 'Máy ' + names[Math.floor(rng() * names.length)], hero, pet, level, star, mul, x: { plv }, bot: true, rating: rating + 5 + Math.floor(rng() * 30) };
+    const names = NAMES.filter((n) => n !== avoid), hero = near(HERO, me.hero), pet = near(PET, me.pet), level = Math.min(MAX_LEVEL, me.level + Math.floor(rng() * 2)), star = me.star, plv = (me.x && me.x.plv) || 1, pr = D().byId(D().PETS, pet).kind === 'giap' && D().byId(D().PETS, me.pet).kind === 'giap' ? (me.x && me.x.pr) || '' : '';
+    const mul = (power(stats(me.hero, me.pet, me.level, me.star, 1, me.x)) * BOT_EDGE) / power(stats(hero, pet, level, star, 1, { plv, pr }));
+    return { name: 'Máy ' + names[Math.floor(rng() * names.length)], hero, pet, level, star, mul, look: me.look || {}, x: { plv, pr }, bot: true, rating: rating + 5 + Math.floor(rng() * 30) };
   }
 
   const snap = (m) => ({ t: +m.t.toFixed(2), f: m.f.map((f) => ({ hp: f.hp, ch: Math.round(f.ch), g: f.guard > 0 ? 1 : 0, cd: +f.guardCd.toFixed(1), c: f.cast > 0 ? 1 : 0, sl: f.slow > 0 ? 1 : 0, bu: f.burn > 0 ? 1 : 0, sf: f.safe > 0 ? 1 : 0 })) });
   // Phần thông tin đối thủ được phép thấy.
-  const card = (f) => ({ name: f.name, hero: f.hero, pet: f.pet, level: f.level, star: f.star, rating: f.rating, hp: f.s.hp, power: power(f.s), bot: !!f.bot });
+  const card = (f) => ({ name: f.name, hero: f.hero, pet: f.pet, level: f.level, star: f.star, pr: (f.x && f.x.pr) || '', look: f.look || {}, rating: f.rating, hp: f.s.hp, power: power(f.s), bot: !!f.bot });
 
-  const api = { MAX_LEVEL, PET_MAX, EDGE, BEATS, BASE, HERO, PET, CRIT_X, bonus, ULT, TIERS, EXP, START, GUARD_CD, RAGE_AT, tier, nextTier, delta, stats, power, create, step, act, makeBot, snap, card };
+  const api = { MAX_LEVEL, PET_MAX, EDGE, BEATS, BASE, HERO, PET, CRIT_X, bonus, tierK, ULT, TIERS, EXP, START, GUARD_CD, RAGE_AT, tier, nextTier, delta, stats, power, create, step, act, makeBot, snap, card };
   if (typeof module !== 'undefined') module.exports = api; else window.DM.pvp = api;
 })();

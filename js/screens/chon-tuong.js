@@ -14,7 +14,7 @@
         const r = await net.op({ do: 'choose', id: ctx.state.id });
         if (r.error && net.acct().needHero) return ctx.set({ busy: false, sure: false, error: r.error });
         DM.sound.play('fusion');
-        location.hash = '#/dao';
+        location.hash = '#/leo-thap'; // vào trận đầu tiên ngay
         DM.reopen();
       }
     },
@@ -30,7 +30,7 @@
             <span><b>Hệ ${x.el}</b><span>${x.about}</span><span class="gold">${DM.pvp.ULT[x.id].name}: ${DM.pvp.ULT[x.id].text}</span><span class="muted">Khắc ${foe(x).el}, sợ ${by(x).el}</span></span></button>`).join('')}
         </div>`, 'scroll--pick')}
         <div class="say"><button class="btn-gold" style="flex: 1" data-act="ask"${h ? '' : ' disabled'}>${h ? `Bắt đầu với ${h.name}` : 'Chạm để chọn'}</button></div>
-        ${s.sure ? sheet(`Chọn hệ ${h.el}?`, `<div class="muted" style="text-align: center">Anh hùng đầu tiên không đổi lại được. Bốn anh hùng còn lại mua ở Cửa hàng với giá 1.000 H.</div>`, 'Chọn', { busy: s.busy }) : ''}`;
+        ${s.sure ? sheet(`Chọn hệ ${h.el}?`, `<div class="muted" style="text-align: center">Anh hùng đầu tiên không đổi lại được. Chọn xong là vào trận đầu tiên, thắng có áo mới.</div>`, 'Chọn và vào trận', { busy: s.busy }) : ''}`;
     }
   });
 })();

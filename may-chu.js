@@ -2,11 +2,12 @@
 //   node may-chu.js            chỉ máy này vào được, có 2 acc test
 //   TU_DUNG=5                  số phút không ai thao tác thì tự tắt, 0 là chạy mãi (mặc định 5 trên máy này, 0 khi mở mạng ngoài)
 //   QUAN_TRI=ma1,ma2          mã người chơi (xem ở màn Ví) được vào trang #/quan-tri. Trên máy này mặc định là test1
+//   PI_API_KEY=...            khóa API lấy ở Pi Developer Portal, có thì mới nạp Pi thật được. PI_SANDBOX=1 khi thử trên Pi Testnet
 //   HOST=0.0.0.0 node may-chu.js   mở cho mạng ngoài, acc test tự tắt (bật lại bằng ACC_TEST=1)
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 global.window = global;
 require('./js/data.js');
-const { DM } = global, P = require('./js/pvp.js'), A = require('./js/account.js'), upgrade = require('./luat/nang-cap.js');
+const { DM } = global, P = require('./js/pvp.js'), A = require('./js/account.js'), G = require('./js/trang-bi.js'), upgrade = require('./luat/nang-cap.js');
 
 const PORT = Number(process.env.PORT) || 8787, HOST = process.env.HOST || '127.0.0.1';
 const TEST = process.env.ACC_TEST ? process.env.ACC_TEST === '1' : HOST === '127.0.0.1';
@@ -62,16 +63,23 @@ if (TEST) for (const id of Object.keys(DM.TEST_ACCS)) {
   const p = players[id], a = p.acct;
   if (p.kit) continue;
   p.kit = 1;
-  A.move(a, 'xu', 1000, 'Quà acc thử');
-  for (const c of Object.keys(a.cr)) a.cr[c] += 45;
-  for (const c of Object.keys(a.food)) { a.food[c] += 30; a.seed[c] += 5; }
-  a.egg += 10;
-  for (const [g, st] of [['kiem-chien', 2], ['khien-ngoc', 1], ['ao-trung', 2], ['mu-may', 0], ['quan-gio', 1], ['giay-chien', 3]]) A.addGear(a, g, st, 1);
+  A.move(a, 'xu', 200, 'Quà acc thử');
+  for (const c of Object.keys(a.cr)) a.cr[c] += 10;
+  for (const c of Object.keys(a.food)) { a.food[c] += 10; a.seed[c] += 3; }
+  a.egg += 3;
+  for (const [g, st] of [['kiem-chien', 1], ['khien-ngoc', 0], ['ao-trung', 1]]) A.addGear(a, g, st, 1);
+}
+
+// Hạ sức hai acc thử của bản cũ, đúng một lần, có chép riêng dữ liệu trước khi hạ.
+if (TEST && Object.keys(DM.TEST_ACCS).some((id) => !players[id].low)) {
+  const keep = path.join(path.dirname(FILE), 'nguoi-choi.truoc-ha-cap.json');
+  if (fs.existsSync(FILE) && !fs.existsSync(keep)) fs.copyFileSync(FILE, keep);
+  for (const id of Object.keys(DM.TEST_ACCS)) upgrade.lower(players[id], DM.TEST_ACCS[id].rating);
 }
 
 const world = { players, book, now, test: TEST, isAdmin };
 const farm = require('./luat/vuon.js')(world), tower = require('./luat/thap.js')(world), social = require('./luat/giao-luu.js')({ ...world, farm });
-const season = require('./luat/mua.js').create(world), cash = require('./luat/rut.js')(world), market = require('./cho.js')(world);
+const season = require('./luat/mua.js').create(world), cash = require('./luat/rut.js')(world), topup = require('./luat/nap.js')({ ...world, save: write }), market = require('./cho.js')(world), egg = require('./luat/trung.js')(world), journey = require('./luat/hanh-trinh.js')(world);
 farm.pause(now() - lastBeat);
 store();
 
@@ -150,6 +158,7 @@ function finish(m) {
     busy.delete(s.id);
     season.record(p, { win, bot: !!m.f[1 - i].bot, hero: m.f[i].hero, pet: m.f[i].pet, delta: d, foe: m.f[1 - i].name, foeId: m.seats[1 - i] && m.seats[1 - i].id });
     const exp = P.EXP[win ? 'win' : 'loss'], up = A.addExp(p.acct, exp);
+    journey.on(s.id, 'dau');
     send(s, { k: 'end', win, delta: d, exp, up, me: me(s.id), acct: p.acct });
     if (s.res) s.res.end();
   });
@@ -195,7 +204,7 @@ if (IDLE) setInterval(() => {
 /* ---------- Bảng xếp hạng ---------- */
 function board(id) {
   const list = Object.entries(players).filter(([, p]) => p.win + p.loss > 0 && (TEST || !p.test));
-  const top = list.map(([pid, p]) => ({ me: pid === id, name: p.name, rating: p.rating, win: p.win, n: p.win + p.loss, hero: A.team(p.acct).hero, pet: A.team(p.acct).pet })).sort((a, b) => b.rating - a.rating);
+  const top = list.map(([pid, p]) => ({ me: pid === id, name: p.name, rating: p.rating, win: p.win, n: p.win + p.loss, hero: A.team(p.acct).hero, pet: A.team(p.acct).pet, look: A.team(p.acct).look })).sort((a, b) => b.rating - a.rating);
   const by = (book) => list.flatMap(([pid, p]) => Object.entries(p[book]).map(([item, r]) => ({ me: pid === id, item, name: p.name, win: r.win, n: r.n }))).sort((a, b) => b.win - a.win || b.win / b.n - a.win / a.n).slice(0, 50);
   return { players: top.slice(0, 50), rank: top.findIndex((x) => x.me) + 1, heroes: by('heroes'), pets: by('pets'), week: season.weekTop(id), past: season.past(id), prizes: season.prizes, goals: season.goals(id), nextWeek: season.nextWeek(), nextMonth: season.nextMonth(), now: now(), hist: players[id].hist };
 }
@@ -218,6 +227,7 @@ function account(id, a, body) {
   const u = body.u;
   if (body.do === 'choose') { A.choose(a, String(body.id)); return 'Chào mừng tới Đảo Mây'; }
   if (a.needHero) A.fail('Hãy chọn anh hùng trước');
+  if (body.do === 'view') return '';
   if (body.do === 'buy') A.buy(a, String(body.id));
   else if (body.do === 'star') A.starUp(a, u);
   else if (body.do === 'equip') A.equip(a, u);
@@ -226,7 +236,8 @@ function account(id, a, body) {
   else if (body.do === 'wear') A.wear(a, u);
   else if (body.do === 'unwear') A.unwear(a, String(body.slot));
   else if (body.do === 'gearup') A.gearUp(a, u);
-  else if (body.do === 'hatch') return A.hatch(a);
+  else if (body.do === 'hatch') return egg.open(id, body.price);
+  else if (body.do === 'gear') return `Đã mua ${A.buyGear(a, String(body.id)) && G.info(body.id).name}`;
   else if (body.do === 'toxu') A.toXu(a, body.n);
   else if (body.do === 'exp') {
     const p = players[id], t = Date.now();
@@ -239,15 +250,16 @@ function account(id, a, body) {
 }
 // Mỗi nhóm việc: run đổi dữ liệu và trả về lời nhắn, view trả về phần dữ liệu kèm theo.
 const GROUPS = {
-  acct: { run: (id, b) => account(id, players[id].acct, b) },
+  acct: { run: (id, b) => account(id, players[id].acct, b), view: () => ({ egg: egg.info() }) },
+  jr: { run: (id, b) => journey.run(id, b) },
   market: { run: (id, b) => market.run(id, b), view: (id) => ({ orders: market.list(id), fee: market.feeInfo(id), lim: market.limits() }) },
   farm: { run: (id, b) => farm.run(id, b), view: (id) => ({ farm: farm.view(id) }) },
-  tower: { run: (id, b) => (b.do === 'start' ? tower.start(id, b.asc) : b.do === 'end' ? tower.end(id, b) : A.fail('Không hiểu yêu cầu')) },
-  map: { quiet: true, run: (id, b) => social.map(id, b), view: (id) => ({ map: social.scene(id) }) },
+  tower: { run: (id, b) => (b.do === 'start' ? tower.start(id, b.from) : b.do === 'mark' ? tower.mark(id, b) : b.do === 'end' ? tower.end(id, b) : A.fail('Không hiểu yêu cầu')) },
+  map: { quiet: true, run: (id, b) => social.map(id, b), view: (id, b) => ({ map: social.scene(id, b.since) }) },
   social: { run: (id, b) => social.social(id, b), view: (id, b) => ({ social: social.friends(id), chat: b.do === 'chat' || b.do === 'say' ? social.chat(id, b.id) : undefined }) },
   look: { run: () => '', view: (id, b) => (b.do === 'visit' ? { visit: social.visit(b.id, id) } : { card: social.card(b.id, id) }) },
-  wallet: { run: (id, b) => (b.do === 'list' ? '' : b.do === 'ask' ? cash.ask(id, b) : b.do === 'cancel' ? cash.cancel(id, b.no) : A.fail('Không hiểu yêu cầu')), view: (id) => ({ wd: cash.mine(id), rule: cash.rule, demo: !!players[id].test }) },
-  admin: { run: (id, b) => cash.admin(id, b), view: (id) => (isAdmin(id) ? { wd: cash.all(), reports: book.reports.slice(0, 50).map((x) => ({ ...x, from: (players[x.from] || {}).name, name: (players[x.to] || {}).name })) } : {}) }
+  wallet: { run: (id, b) => (b.do === 'list' ? '' : ['nap', 'napDuyet', 'napXong'].includes(b.do) ? topup.run(id, b) : b.do === 'ask' ? cash.ask(id, b) : b.do === 'cancel' ? cash.cancel(id, b.no) : A.fail('Không hiểu yêu cầu')), view: (id) => ({ wd: cash.mine(id), rule: cash.rule, demo: !!players[id].test, dep: topup.mine(id), top: topup.info(id) }) },
+  admin: { run: (id, b) => cash.admin(id, b), view: (id) => (isAdmin(id) ? { wd: cash.all(), dep: topup.all(), reports: book.reports.slice(0, 50).map((x) => ({ ...x, from: (players[x.from] || {}).name, name: (players[x.to] || {}).name })) } : {}) }
 };
 const READ = new Set(['list', 'view', 'chat', 'card', 'visit', 'move']);
 
@@ -255,28 +267,32 @@ async function api(req, res, name) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Chỉ nhận POST' });
   let body;
   try { body = await readBody(req); } catch { return json(res, 400, { error: 'Dữ liệu sai' }); }
-  if (name === 'login') { touched = Date.now(); const r = login(body); return json(res, 200, { token: r.token, me: me(r.id), acct: players[r.id].acct }); }
+  if (name === 'login') { touched = Date.now(); const r = login(body); return json(res, 200, { token: r.token, me: me(r.id), acct: players[r.id].acct, egg: egg.info() }); }
   const id = who((req.headers.authorization || '').replace(/^Bearer /, ''));
   if (!id) return json(res, 401, { error: 'Chưa đăng nhập' });
   if (name === 'ping') { touched = Date.now(); return json(res, 200, {}); }
   if (Object.hasOwn(GROUPS, name)) {
     const p = players[id], a = p.acct, g = GROUPS[name], rid = typeof body.rid === 'string' ? body.rid.slice(0, 40) : '', read = READ.has(body.do);
-    let note = '', error, extra = {};
+    let note = '', error, short, extra = {};
     if (a.needHero && !(name === 'acct' && body.do === 'choose')) return json(res, 200, { acct: a, error: 'Hãy chọn anh hùng trước' });
     // Cùng một mã yêu cầu chỉ được xử lý một lần, dù mạng gửi lại hay bấm lặp.
     if (!read && rid && p.rids.includes(rid)) return json(res, 200, { acct: a, note: 'Yêu cầu này đã được xử lý rồi', dup: true, ...(g.view ? g.view(id, { ...body, do: 'list' }) : {}) });
     try {
-      note = g.run(id, body);
-      if (!read) { if (rid) p.rids = [rid, ...p.rids].slice(0, 60); if (name === 'wallet' || name === 'admin') write(); else store(); }
-    } catch (e) { if (!e.friendly) throw e; error = e.message; }
+      if (!read && rid) p.rids = [rid, ...p.rids].slice(0, 60); // ghi mã trước, vì nạp Pi phải chờ trả lời từ Pi
+      journey.gate(id, name, body.do);
+      note = await g.run(id, body);
+      if (!read) journey.on(id, name, body);
+      if (!read) { if (name === 'wallet' || name === 'admin') write(); else store(); }
+    } catch (e) { if (!read && rid) p.rids = p.rids.filter((x) => x !== rid); if (!e.friendly) throw e; error = e.message; short = e.lack; }
     try { if (g.view) extra = g.view(id, body); } catch (e) { if (!e.friendly) throw e; error = error || e.message; }
     if (g.quiet && read) return json(res, 200, { error, ...extra });
-    return json(res, 200, { acct: a, note, error, ...extra });
+    return json(res, 200, { acct: a, note, error, lack: short, ...extra });
   }
   if (name === 'board') return json(res, 200, board(id));
   if (name === 'act') { const s = busy.get(id); return json(res, 200, { ok: !!(s && s.match && P.act(s.match, s.side, body.what)) }); }
   if (name === 'fight') {
     if (players[id].acct.needHero) return json(res, 409, { error: 'Hãy chọn anh hùng trước' });
+    try { journey.gate(id, 'fight', 'fight'); } catch (e) { return json(res, 409, { error: e.message }); }
     if (busy.has(id)) return json(res, 409, { error: 'Acc này đang trong trận khác' });
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
     return join(id, res);

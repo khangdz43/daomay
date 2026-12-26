@@ -26,6 +26,7 @@
       oldNode.replaceWith(newNode);
       return;
     }
+    if (oldNode.nodeType === 1 && oldNode.dataset.own && newNode.dataset.own) return; // phần tự quản lý (cảnh 3D): không đụng vào bên trong
     if (oldNode.nodeType !== 1) {
       if (oldNode.nodeValue !== newNode.nodeValue) oldNode.nodeValue = newNode.nodeValue;
       return;
@@ -44,14 +45,17 @@
 
   function render(root, ctx) {
     const next = document.createElement('template');
-    next.innerHTML = ctx.def.view(ctx.state);
+    next.innerHTML = ctx.def.view(ctx.state) + (ctx.state.lack ? DM.ui.lackSheet(ctx.state) : '') + DM.ui.guide(ctx); // bảng mời nạp dùng chung cho mọi màn
     patchChildren(root, next.content);
   }
 
+  const wish = () => location.hash.replace(/^#\/?/, '').split('?')[0];
+  // Chưa chọn anh hùng thì luôn về màn chọn; tính năng chưa mở thì về Đảo.
+  const route = () => { const w = wish(); return DM.net.acct().needHero ? 'chon-tuong' : Object.hasOwn(screens, w) && w !== 'chon-tuong' && DM.can(w) ? w : HOME; };
+
   function open(root) {
-    const wanted = location.hash.replace(/^#\/?/, '').split('?')[0];
-    // Chưa chọn anh hùng thì luôn về màn chọn.
-    const need = DM.net.acct().needHero, path = need ? 'chon-tuong' : Object.hasOwn(screens, wanted) && wanted !== 'chon-tuong' ? wanted : HOME;
+    const wanted = wish(), path = route(), shut = path === HOME && Object.hasOwn(screens, wanted) && !DM.can(wanted) ? wanted : '';
+    if (shut) history.replaceState(null, '', '#/' + HOME);
     if (current && current.def.leave) current.def.leave(current);
 
     const def = screens[path];
@@ -74,11 +78,12 @@
     render(root, ctx);
     DM.sound.mood(path);
     if (def.enter) def.enter(ctx);
+    if (shut) DM.ui.acts.jrLock(ctx, shut); else if (current === ctx) DM.ui.jrVisit(ctx);
   }
 
   function dispatch(event, attr) {
     const el = event.target.closest(`[data-${attr}]`);
-    const action = el && current && current.def.actions && current.def.actions[el.dataset[attr]];
+    const name = el && el.dataset[attr], action = el && current && (DM.ui.acts[name] || (current.def.actions && current.def.actions[name]));
     if (action) action(current, attr === 'input' ? el.value : el.dataset.arg);
   }
 
@@ -100,8 +105,32 @@
   DM.reopen = () => open(document.getElementById('app'));
   DM.wake = () => { DM.sound.rest(false); open(document.getElementById('app')); };
 
+  // Đặt tay (điện thoại, 0,4 giây) hoặc rê chuột vào phần tử có data-tip thì hiện bảng thông số.
+  function tips(root) {
+    const box = document.createElement('div'); box.className = 'tip panel'; box.hidden = true; box.setAttribute('role', 'tooltip'); document.body.append(box);
+    let wait = 0, over = null, held = false, from = null;
+    const hide = () => { clearTimeout(wait); over = null; box.hidden = true; };
+    function show(el) {
+      const html = el.isConnected && DM.ui.about(el.dataset.tip); if (!html) return;
+      box.innerHTML = html; box.hidden = false;
+      const b = el.getBoundingClientRect(), f = root.getBoundingClientRect(), k = f.width / FRAME.w || 1; box.style.transform = `scale(${k})`;
+      const m = box.getBoundingClientRect(), x = Math.max(f.left + 8, Math.min(f.right - m.width - 8, b.left + b.width / 2 - m.width / 2)), up = b.top - m.height - 8;
+      box.style.left = x + 'px'; box.style.top = (up > f.top + 4 ? up : Math.min(f.bottom - m.height - 8, b.bottom + 8)) + 'px';
+    }
+    const arm = (el, ms, touch) => { clearTimeout(wait); over = el; wait = setTimeout(() => { held = touch; show(el); }, ms); };
+    root.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const el = e.target.closest('[data-tip]'); if (el === over) return; hide(); if (el) arm(el, 350, false); });
+    root.addEventListener('pointerleave', hide);
+    root.addEventListener('pointerdown', (e) => { hide(); held = false; from = [e.clientX, e.clientY]; const el = e.target.closest('[data-tip]'); if (el && e.pointerType !== 'mouse') arm(el, 400, true); });
+    root.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' && from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 10) hide(); });
+    for (const n of ['pointerup', 'pointercancel']) root.addEventListener(n, (e) => { if (e.pointerType !== 'mouse') hide(); });
+    root.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-tip]')) e.preventDefault(); });
+    root.addEventListener('scroll', hide, true); addEventListener('hashchange', hide);
+    root.addEventListener('click', (e) => { hide(); if (held) { held = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true); // vừa xem thông số thì không tính là bấm
+  }
+
   DM.start = () => {
     const root = document.getElementById('app');
+    tips(root);
     root.addEventListener('click', (e) => {
       if (e.target.closest('[data-act], a')) DM.sound.play('tap');
       dispatch(e, 'act');
@@ -122,6 +151,6 @@
     fit();
     open(root);
     DM.idle();
-    DM.net.login().then(() => { if (current && !!DM.net.acct().needHero !== (current.path === 'chon-tuong')) open(root); else DM.refresh(); }); // số dư và thẻ thật từ máy chủ
+    DM.net.login().then(() => { if (current && route() !== current.path) open(root); else DM.refresh(); }); // số dư và thẻ thật từ máy chủ
   };
 })();
