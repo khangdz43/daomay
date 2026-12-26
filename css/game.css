@@ -31,7 +31,7 @@ button:disabled { cursor: default; }
 
 /* ---------- Đảo ---------- */
 .backdrop--drift { animation: drift 24s ease-in-out infinite; }
-.sunbeam { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 78% 24%, rgba(255,214,130,0.32), transparent 46%), linear-gradient(180deg, transparent 70%, rgba(10,16,36,0.55)); }
+.sunbeam { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 78% 24%, rgba(255,214,130,0.32), transparent 46%), linear-gradient(180deg, transparent 70%, rgba(29,35,96,0.55)); }
 .leaves { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .leaves i { position: absolute; left: var(--x); top: 0; width: 11px; height: 8px; border-radius: 90% 10%; background: linear-gradient(120deg, #FFC55A, #E2702C); animation: leaf var(--d) linear var(--w) infinite; }
 .island-header { z-index: 1; align-items: flex-start; }
@@ -42,7 +42,7 @@ button.island-hero { padding: 0; border: 0; background: none; }
 .island-hero .hop-1 { animation: hop 0.55s; }
 .island-hero .hop-0 { animation: hop2 0.55s; }
 .harvest:not(.harvest--empty) { animation: float 2.4s ease-in-out infinite; }
-.bubble { position: absolute; left: 60px; top: 330px; max-width: 200px; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: #FFFDF2; color: #3B1C05; font-weight: 700; box-shadow: 0 6px 16px rgba(3,6,20,0.4); animation: pop 0.25s; z-index: 2; }
+.bubble { position: absolute; left: 60px; top: 330px; max-width: 200px; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: #FFFDF2; color: #3B1C05; font-weight: 700; box-shadow: 0 6px 16px rgba(18,20,62,0.4); animation: pop 0.25s; z-index: 2; }
 .toast { position: absolute; left: 50%; top: 340px; z-index: 3; white-space: nowrap; transform: translateX(-50%); pointer-events: none; font: 800 30px/40px var(--font-display); color: var(--gold-light); text-shadow: 0 3px 0 #6A2F06, 0 0 20px rgba(255,190,80,0.8); animation: toast 2s forwards; }
 .goal__icon { flex: none; width: 46px; height: 46px; display: grid; place-items: center; font-size: 30px; }
 .goal__icon img { width: 46px; height: 46px; object-fit: contain; }
@@ -54,9 +54,9 @@ button.island-hero { padding: 0; border: 0; background: none; }
 .tower-header a, .tower-header button { pointer-events: auto; }
 .tower-header h1 small { font-size: 15px; color: #FFB9DE; }
 .tower-tools { display: flex; gap: 8px; }
-.icon-btn { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: rgba(10,16,36,0.78); color: #fff; font-size: 18px; }
+.icon-btn { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: rgba(29,35,96,0.78); color: #fff; font-size: 18px; }
 .pips { display: flex; align-items: center; gap: 5px; height: 16px; }
-.pips i { width: 11px; height: 6px; border-radius: 3px; background: rgba(10,16,36,0.75); box-shadow: 0 0 0 1px rgba(255,255,255,0.25); }
+.pips i { width: 11px; height: 6px; border-radius: 3px; background: rgba(29,35,96,0.75); box-shadow: 0 0 0 1px rgba(255,255,255,0.25); }
 .pips .is-boss { width: 11px; height: 11px; transform: rotate(45deg); border-radius: 2px; margin: 0 3px; }
 .pips .is-done { background: var(--gold); }
 .pips .is-now { background: #fff; box-shadow: 0 0 8px 2px var(--gold-light); }
@@ -70,7 +70,7 @@ button.island-hero { padding: 0; border: 0; background: none; }
 .act:active { transform: scale(0.93); filter: brightness(1.25); }
 .act--guard { border-color: #A9D4FF; background: linear-gradient(180deg, #3E8FDC, #1D4688); box-shadow: 0 6px 0 #122C58; }
 .act--dodge { border-color: #FFC7A0; background: linear-gradient(180deg, #E8743A, #93321A); box-shadow: 0 6px 0 #571B0D; }
-.act--ult { border-color: #6A5A8A; background: linear-gradient(0deg, #C9822E var(--charge), #2A2350 var(--charge)); box-shadow: 0 6px 0 #17122F; font-size: 15px; }
+.act--ult { border-color: #6A5A8A; background: linear-gradient(0deg, #C9822E var(--charge), #3A2F86 var(--charge)); box-shadow: 0 6px 0 #231A58; font-size: 15px; }
 .act--ult span { font-size: 26px; }
 .act--ult.is-ready { border-color: #FFF0B8; background: linear-gradient(180deg, #FFE18A, #F0922E); color: #3B1C05; text-shadow: none; box-shadow: 0 6px 0 #9A5512, 0 0 30px rgba(255,200,90,0.8); animation: alert 0.7s infinite; }
 .act.is-alert { box-shadow: 0 0 0 4px #FFF0B8, 0 0 34px #FFE18A; animation: alert 0.22s infinite; }
@@ -80,18 +80,18 @@ button.island-hero { padding: 0; border: 0; background: none; }
 
 .pick { z-index: 2; }
 .pick h2 em { font-style: normal; color: #FFB9DE; }
-.boon2 { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 2px solid var(--boon); color: #fff; text-align: left; font: 500 13px/18px var(--font-body); background: linear-gradient(100deg, color-mix(in srgb, var(--boon) 26%, #111A3A), #111A3A 65%); animation: rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--i) * 70ms) backwards; }
+.boon2 { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 2px solid var(--boon); color: #fff; text-align: left; font: 500 13px/18px var(--font-body); background: linear-gradient(100deg, color-mix(in srgb, var(--boon) 26%, #293380), #293380 65%); animation: rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--i) * 70ms) backwards; }
 .boon2:active { transform: scale(0.97); }
-.boon2__icon { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; font-size: 27px; background: color-mix(in srgb, var(--boon) 35%, #0A1024); }
+.boon2__icon { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; font-size: 27px; background: color-mix(in srgb, var(--boon) 35%, #1D2360); }
 .boon2__text { flex: 1; }
 .boon2__text > span { display: block; }
 .boon2.is-fusion { box-shadow: 0 0 22px var(--gold-pick); }
 @supports not (color: color-mix(in srgb, red 50%, blue)) {
-  .boon2 { background: #1B2752; }
-  .boon2__icon { background: #0A1024; }
+  .boon2 { background: #3D4BA3; }
+  .boon2__icon { background: #1D2360; }
 }
 .dots { display: flex; gap: 4px; }
-.dots i { width: 9px; height: 9px; border-radius: 50%; background: #34406E; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: #4A58AC; }
 .dots .is-on { background: var(--gold); }
 .dots .is-new { background: #9BF0A8; box-shadow: 0 0 8px #9BF0A8; }
 
@@ -99,10 +99,10 @@ button.island-hero { padding: 0; border: 0; background: none; }
 .path { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px; border-width: 2px; color: #fff; font: 500 13px/18px var(--font-body); text-align: center; }
 .path:active { transform: scale(0.96); }
 .path__icon { font-size: 38px; line-height: 48px; animation: float 2.4s ease-in-out infinite; }
-.path--elite { border-color: #DDA8FF; background: linear-gradient(180deg, #4A2470, #111A3A); }
-.path--spring { border-color: #7FE6C8; background: linear-gradient(180deg, #14564F, #111A3A); }
-.path--chest { border-color: #8FD4FF; background: linear-gradient(180deg, #1F4A7A, #111A3A); }
-.path--boss { border-color: #FF8E7A; background: linear-gradient(180deg, #7A1F2C, #111A3A); }
+.path--elite { border-color: #DDA8FF; background: linear-gradient(180deg, #4A2470, #293380); }
+.path--spring { border-color: #7FE6C8; background: linear-gradient(180deg, #14564F, #293380); }
+.path--chest { border-color: #8FD4FF; background: linear-gradient(180deg, #1F4A7A, #293380); }
+.path--boss { border-color: #FF8E7A; background: linear-gradient(180deg, #7A1F2C, #293380); }
 .path-hp { text-align: center; }
 .fusion { padding: 10px 12px; border-radius: 14px; text-align: center; color: #3B1C05; background: linear-gradient(90deg, #FFD25E, #FFF0B8, #FFD25E); animation: pop 0.4s; }
 .fusion b { display: block; font: 800 22px/28px var(--font-display); }
@@ -112,7 +112,7 @@ button.island-hero { padding: 0; border: 0; background: none; }
 .howto b { display: block; margin-bottom: 4px; border-radius: 10px; font: 800 20px/34px var(--font-display); }
 .howto .is-guard { background: #1E5FA8; box-shadow: inset 0 0 0 2px #5CC4FF; }
 .howto .is-dodge { background: #B23A1E; box-shadow: inset 0 0 0 2px #FFB26B; }
-.kit { padding: 8px 10px; border-radius: 10px; background: rgba(10,16,36,0.7); font-size: 13px; line-height: 19px; }
+.kit { padding: 8px 10px; border-radius: 10px; background: rgba(29,35,96,0.7); font-size: 13px; line-height: 19px; }
 .kit b { display: block; color: var(--gold-light); }
 .asc { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .asc div { min-width: 170px; }
@@ -121,7 +121,7 @@ button.island-hero { padding: 0; border: 0; background: none; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: 12px; color: var(--muted); }
 .stats b { display: block; font: 800 22px/28px var(--font-display); color: var(--gold-light); }
 .news { font: 700 17px/22px var(--font-display); color: #9BF0A8; animation: pop 0.5s; }
-.paused { position: absolute; inset: 0; z-index: 5; background: rgba(6,8,24,0.72); }
+.paused { position: absolute; inset: 0; z-index: 5; background: rgba(18,20,62,0.72); }
 .paused .rest { bottom: 320px; }
 
 /* ---------- Đội hình ---------- */
@@ -133,7 +133,7 @@ button.island-hero { padding: 0; border: 0; background: none; }
 .team__info { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 19px; }
 .team__title { font-size: 18px; line-height: 20px; }
 .pick-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.pick-card { padding: 6px 2px; border: 2px solid var(--line); border-radius: 12px; background: radial-gradient(circle at 50% 35%, var(--tier-deep), #111A3A 75%); color: #fff; font: 600 11px/15px var(--font-body); }
+.pick-card { padding: 6px 2px; border: 2px solid var(--line); border-radius: 12px; background: radial-gradient(circle at 50% 35%, var(--tier-deep), #293380 75%); color: #fff; font: 600 11px/15px var(--font-body); }
 .pick-card img { display: block; width: 100%; height: 58px; object-fit: contain; }
 .pick-card[aria-pressed="true"] { border-color: var(--gold-pick); box-shadow: 0 0 16px rgba(255,210,94,0.6); }
 .pick-card.is-locked img { filter: brightness(0) opacity(0.5); }

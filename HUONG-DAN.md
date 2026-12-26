@@ -27,6 +27,16 @@ node kiem-tra/luat.js
 node kiem-tra/may-chu.js
 ```
 
+## Chạy trong HubPi
+
+Web HubPi tự chạy game bằng `hub/chay.js`: đăng nhập bằng vé của HubPi, dữ liệu nằm trong Postgres, đóng nạp và rút vì đang thử nghiệm. Sửa game xong thì chạy `npm run dao-may:build` trong thư mục `frontend` của HubPi.
+
+```powershell
+node kiem-tra/hub.js
+```
+
+Lệnh trên cần `DATABASE_URL` trỏ tới một database trống.
+
 ## Hành trình tân thủ
 
 Bảng bước, quà và mốc mở khóa nằm ở `js/hanh-trinh.js`; luật trao quà và khóa ở `luat/hanh-trinh.js`.
@@ -42,7 +52,7 @@ Bảng bước, quà và mốc mở khóa nằm ở `js/hanh-trinh.js`; luật t
 ## Luật chơi chính
 
 - **Chỉ số**: mỗi anh hùng có máu, sức đánh, thủ, tốc đánh, chí mạng riêng (`HERO` trong `js/pvp.js`). Mỗi cấp tăng 1% máu, sức đánh, thủ và 0,2% tốc đánh, chí mạng, tính trên chỉ số gốc (`GROW`, `GROW_SLOW`). Pet và trang bị chỉ cộng theo %.
-- **Trang bị**: bấm 2 lần để mặc hoặc tháo, bấm 1 lần để xem. Lên sao 1 tới 5 cần 30, 40, 50, 60, 80 tinh thể đúng màu và 1, 1, 2, 2, 3 món cùng tên, kèm một ít xu (`NEED`, `COPIES`, `UP_XU` trong `js/trang-bi.js`). Món đem ghép sẽ mất.
+- **Trang bị**: chạm vào món đồ để xem rồi bấm Mặc vào hoặc Tháo ra (bấm nhanh 2 lần cũng được). Lên sao 1 tới 5 cần 30, 40, 50, 60, 80 tinh thể đúng màu và 1, 1, 2, 2, 3 món cùng tên, kèm một ít xu (`NEED`, `COPIES`, `UP_XU` trong `js/trang-bi.js`). Món đem ghép sẽ mất.
 - **Thiếu đồ**: thiếu món gì cũng hiện bảng chỉ chỗ mua hoặc kiếm (`places` trong `js/ui.js`), nơi chưa mở khóa thì không hiện.
 - **Độ khó tháp**: chỉnh ở `foeHp`, `foeHit` đầu `js/battle.js`. Theo mô phỏng một lượt từ tầng 1, để máy tự đánh: cấp 1 chưa có đồ khoảng tầng 65, cấp 25 khoảng tầng 89, cấp 50 khoảng tầng 139, cấp 80 khoảng tầng 179. Bấm tay giỏi lên cao hơn khoảng 40%.
 - **Nhiệm vụ ngày**: 16 nhiệm vụ và 3 rương, làm mới lúc 0 giờ Việt Nam. **Sự kiện**: 4 lễ hội xoay vòng, đổi vào thứ Hai, việc đúng chủ đề được nhân 3 điểm, cuối tuần nhân đôi. Bảng ở `js/nhiem-vu.js`. Quà không có H.
@@ -78,10 +88,12 @@ Máy chủ đối chiếu số Pi, mã đơn, chiều trả và mạng với Pi,
 
 Chỉ anh hùng và Trứng Bí Ẩn tính bằng H, mọi thứ khác tính bằng xu.
 
+**Trong HubPi chỉ có một loại tiền là Hub** (1 xu = 1 Hub, bảng dưới là bản chạy riêng): `A.one()` trong `js/account.js` đưa mọi khoản xu vào Hub và ghi là phần không rút được; xu cũ được gộp một lần (`luat/nang-cap.js`); màn hình đổi chữ "xu" và "H" thành "Hub" qua `DM.page` / `DM.words` (`js/data.js`), nên code màn hình vẫn viết `xu`, `H` như cũ.
+
 | Tài nguyên | Vào | Ra |
 |---|---|---|
 | H rút được | Số dư cũ; nạp Pi; thưởng tuần, mùa; lệnh Chợ bằng H đăng từ bản cũ | Rút Pi, đổi sang xu, mua anh hùng, mở Trứng Bí Ẩn |
-| H tặng (không rút được) | 320 H lúc tạo tài khoản; 5 H lượt tháp đầu ngày qua tầng 5 | Như trên trừ rút Pi |
+| H tặng (không rút được) | 500 H (và 500 xu) lúc tạo tài khoản; bản thử nghiệm trong HubPi tặng thêm một lần 4.500 H và 4.500 xu cho mọi người (`QUA_THU`), gộp thành 10.000 Hub; 5 H lượt tháp đầu ngày qua tầng 5 | Như trên trừ rút Pi |
 | xu | Nạp Pi; đổi từ H (1:1, một chiều); 1 xu mỗi tầng tháp (2 xu từ tầng 21, 3 từ tầng 51, 4 từ tầng 81, 5 từ tầng 101); bán mọi thứ ở Chợ; thưởng | Pet, quần áo, nâng cấp pet và trang bị, hạt 3 đến 5 xu, gà 15 xu, cá giống 5 đến 13 xu, mở đất, chuồng, ao, nâng nhà; phí chợ 10% (pet, trang bị, tinh thể) hoặc 30% giảm dần tới 10% (trứng, lương thực, cá) |
 | Tinh thể | Tháp (15 lượt có đồ mỗi ngày); săn 4, 12, 22 giờ Việt Nam; thưởng | 30 tới 80 viên mỗi lần nâng sao |
 | Lương thực | Vườn, tháp | Gà, pet, lên cấp pet |
@@ -95,3 +107,10 @@ Nuôi gà: thức ăn khoảng 6,9 xu mỗi ngày, được 8 trứng nếu nh�
 
 - `MUA.H_RUT_DUOC` đang bật: H thưởng tuần và mùa rút được, chủ game trả bằng Pi thật. Tối đa 190 H (1,9 Pi) mỗi tuần và 1.080 H (10,8 Pi) mỗi mùa khi đủ người nhận. Muốn dừng thì đổi thành `false`, thưởng trả từ lúc đó sẽ không rút được. Điều kiện nhận thưởng ở `MUA.NEED` và `MUA.AGE`: tuần cần 5 trận với 3 đối thủ trong 2 ngày, mùa cần 20 trận với 6 đối thủ trong 5 ngày; mỗi đối thủ chỉ tính 3 trận (tuần) hoặc 5 trận (mùa), tài khoản dưới 3 ngày không được nhận và không được tính là đối thủ. Điều kiện này làm gian lận khó hơn chứ không chặn hết, nên vẫn nên xem lại trước khi duyệt rút.
 - Nạp Pi đã viết theo tài liệu chính thức nhưng chưa chạy với Pi thật. Nên thử trọn một lần trên Pi Testnet trước khi mở cho người chơi.
+
+## Giao diện, chỉ dẫn và nhạc
+
+- `css/tuoi-sang.css` nạp sau cùng, giữ lớp màu sáng và các khối mới. Sửa vẻ ngoài thì sửa ở đây trước.
+- Màn Đảo luôn hiện đủ 4 nơi để chơi và 5 mục thanh dưới. Nơi chưa mở có ổ khóa, bấm vào có bảng nói cách mở và nút "Mở ngay" (`lockSheet` trong `js/dan-duong.js`, gọi `jr` / `all`); riêng Chợ P2P phải làm đủ việc. Việc đang làm nằm đầu màn Nhiệm vụ, thanh "Việc của bạn" (`guide`) nhắc ở các màn khác.
+- Nút Thêm ở màn Đảo chứa Xếp hạng, Hành trình, công tắc nhạc nền, tiếng động và phần Cách chơi.
+- Nhạc nền là các file MP3 trong `assets/nhac` (CC0, nguồn ở `NGUON.txt`). `js/sound-themes.js` ghi tên bài và mỗi nơi phát nhóm bài nào; thêm bài mới thì bỏ file vào thư mục và thêm một dòng ở đó. Người chơi đổi bài bằng nút Đổi bài trong Thêm hoặc bảng Tạm dừng.

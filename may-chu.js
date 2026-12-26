@@ -3,23 +3,26 @@
 //   TU_DUNG=5                  số phút không ai thao tác thì tự tắt, 0 là chạy mãi (mặc định 5 trên máy này, 0 khi mở mạng ngoài)
 //   QUAN_TRI=ma1,ma2          mã người chơi (xem ở màn Ví) được vào trang #/quan-tri. Trên máy này mặc định là test1
 //   PI_API_KEY=...            khóa API lấy ở Pi Developer Portal, có thì mới nạp Pi thật được. PI_SANDBOX=1 khi thử trên Pi Testnet
+//   Trong HubPi thì chạy bằng hub/chay.js: đăng nhập bằng vé của HubPi, dữ liệu nằm trong Postgres
 //   HOST=0.0.0.0 node may-chu.js   mở cho mạng ngoài, acc test tự tắt (bật lại bằng ACC_TEST=1)
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 global.window = global;
 require('./js/data.js');
-const { DM } = global, P = require('./js/pvp.js'), A = require('./js/account.js'), G = require('./js/trang-bi.js'), upgrade = require('./luat/nang-cap.js');
+const { DM } = global, P = require('./js/pvp.js'), A = require('./js/account.js'), G = require('./js/trang-bi.js'), { THU_NGHIEM } = require('./luat/cau-hinh.js'), upgrade = require('./luat/nang-cap.js');
 
 const PORT = Number(process.env.PORT) || 8787, HOST = process.env.HOST || '127.0.0.1';
 const TEST = process.env.ACC_TEST ? process.env.ACC_TEST === '1' : HOST === '127.0.0.1';
 const FILE = path.join(process.env.DU_LIEU || path.join(__dirname, 'du-lieu'), 'nguoi-choi.json'), LEDGER = path.join(path.dirname(FILE), 'so-cai.jsonl');
-const ADMINS = (process.env.QUAN_TRI || (TEST ? 'test1' : '')).split(',').map((x) => x.trim()).filter(Boolean), isAdmin = (id) => ADMINS.includes(id);
+const ADMINS = (process.env.QUAN_TRI || (TEST ? 'test1' : '')).split(',').map((x) => x.trim()).filter(Boolean), hubAdmins = new Set(), isAdmin = (id) => ADMINS.includes(id) || hubAdmins.has(id);
 const IDLE = (process.env.TU_DUNG ? Number(process.env.TU_DUNG) || 0 : HOST === '127.0.0.1' ? 5 : 0) * 60e3, GRACE = 65e3; // GRACE: chờ các tab đang ẩn kịp gửi EXP
-const BOT_AFTER = 10, TICK = 50;
+const BOT_AFTER = [10, 20], TICK = 50; // giây chờ người thật, mỗi lượt tìm lấy ngẫu nhiên trong khoảng này
+const HUB = global.DAO_MAY_HUB || null; // có khi chạy trong HubPi (hub/chay.js)
 
 /* ---------- Người chơi ---------- */
 const hash = (t) => crypto.createHash('sha256').update(t).digest('hex');
 let players = {}, book = { next: 0, orders: [] };
-if (fs.existsSync(FILE)) { // file hỏng thì dừng, không ghi đè
+if (HUB) ({ players, book } = HUB.data);
+else if (fs.existsSync(FILE)) { // file hỏng thì dừng, không ghi đè
   const d = JSON.parse(fs.readFileSync(FILE, 'utf8'));
   if (d.players) ({ players, book } = d); else players = d; // bản cũ chỉ có người chơi
 }
@@ -41,12 +44,13 @@ function write() {
   clearTimeout(saving);
   saving = null;
   book.beat = now();
+  if (HUB) return HUB.kho.save(players, book, ledger.splice(0));
   fs.mkdirSync(path.dirname(FILE), { recursive: true });
   fs.writeFileSync(FILE + '.tmp', JSON.stringify({ players, book }));
   fs.renameSync(FILE + '.tmp', FILE);
   if (ledger.length) fs.appendFileSync(LEDGER, ledger.splice(0).join('\n') + '\n');
 }
-function store() { if (!saving) saving = setTimeout(write, 500); }
+function store() { if (!saving) saving = setTimeout(write, HUB ? 2000 : 500); }
 
 const blank = (name, rating = P.START) => ({ name, rating, win: 0, loss: 0, heroes: {}, pets: {}, acct: A.fresh(false) });
 const testTokens = {};
@@ -83,7 +87,25 @@ const season = require('./luat/mua.js').create(world), cash = require('./luat/ru
 farm.pause(now() - lastBeat);
 store();
 
-function login({ token, acc }) {
+// Tài khoản HubPi -> người chơi. Mã người chơi là số ngẫu nhiên, không lộ ID HubPi cho người khác.
+const byUid = new Map(Object.entries(players).filter(([, p]) => p.uid).map(([id, p]) => [p.uid, id]));
+function hubLogin(raw) {
+  const t = HUB.ticket(raw);
+  if (!t) return null;
+  let id = byUid.get(t.uid);
+  if (!id) {
+    id = crypto.randomBytes(8).toString('hex');
+    players[id] = { ...blank(''), uid: t.uid };
+    byUid.set(t.uid, id); owner.set(players[id].acct, id); upgrade.player(players[id], now());
+  }
+  players[id].name = HUB.name(t.name, t.uid);
+  store();
+  return { id: hubSeat(id, t), token: HUB.open(t) };
+}
+function hubSeat(id, t) { if (t.admin) hubAdmins.add(id); else hubAdmins.delete(id); return id; }
+
+function login({ token, acc, ticket }) {
+  if (HUB) return hubLogin(ticket);
   if (TEST && Object.hasOwn(testTokens, acc)) return { id: acc, token: testTokens[acc] };
   const old = token && who(token);
   if (old) return { id: old, token };
@@ -95,6 +117,7 @@ function login({ token, acc }) {
 }
 function who(token) {
   if (typeof token !== 'string' || !token) return null;
+  if (HUB) { const t = HUB.session(token), id = t && byUid.get(t.uid); return id ? hubSeat(id, t) : null; }
   const test = Object.keys(testTokens).find((id) => testTokens[id] === token);
   if (test) return test;
   const h = hash(token);
@@ -107,10 +130,10 @@ const queue = [], matches = new Set(), busy = new Map(); // busy: id -> chỗ ng
 const send = (seat, msg) => { if (seat.res && !seat.res.writableEnded) seat.res.write(JSON.stringify(msg) + '\n'); };
 
 function join(id, res) {
-  const seat = { id, res, at: Date.now() };
+  const seat = { id, res, at: Date.now(), wait: BOT_AFTER[0] + Math.random() * (BOT_AFTER[1] - BOT_AFTER[0]) };
   busy.set(id, seat);
   queue.push(seat);
-  send(seat, { k: 'wait', botAfter: BOT_AFTER });
+  send(seat, { k: 'wait' });
   res.on('close', () => {
     seat.res = null;
     const at = queue.indexOf(seat);
@@ -137,8 +160,8 @@ function matchmake() {
     if (!queue.includes(s)) continue;
     // Chỉ ghép khi điểm gần nhau; chờ càng lâu khoảng tìm càng rộng (100 tới 400 điểm).
     const gap = (o) => Math.abs(players[o.id].rating - players[s.id].rating);
-    const rival = queue.filter((o) => o !== s && gap(o) <= 100 + 30 * Math.min(BOT_AFTER, Math.max(waited(s), waited(o)))).sort((x, y) => gap(x) - gap(y))[0];
-    if (!rival && waited(s) < BOT_AFTER) continue;
+    const rival = queue.filter((o) => o !== s && gap(o) <= 100 + 30 * Math.min(BOT_AFTER[0], Math.max(waited(s), waited(o)))).sort((x, y) => gap(x) - gap(y))[0];
+    if (!rival && waited(s) < s.wait) continue;
     for (const x of [s, rival]) if (x) queue.splice(queue.indexOf(x), 1);
     begin(s, rival);
   }
@@ -188,7 +211,16 @@ setInterval(() => {
   social.hunt();
 }, 1000);
 setInterval(store, 30e3); // ghi mốc "còn sống" để biết máy chủ đã nghỉ bao lâu
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { write(); process.exit(0); });
+let stopping = false;
+async function stop() {
+  if (stopping) return;
+  stopping = true;
+  await write();
+  process.exit(0);
+}
+// Trong HubPi: chay.mjs nhắn 'stop' (Windows không có SIGTERM); chay.mjs tắt đột ngột thì kênh nối đứt.
+if (HUB && process.send) { process.on('message', (m) => { if (m === 'stop') stop(); }); process.on('disconnect', stop); }
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, stop);
 
 /* ---------- Tự dừng ---------- */
 // Chỉ tính lúc người chơi thật sự thao tác (ping, đăng nhập, mở trang), không tính các lần tự tải lại.
@@ -209,7 +241,7 @@ function board(id) {
 }
 
 /* ---------- HTTP ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
 const json = (res, code, data) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
 
 function readBody(req) {
@@ -258,7 +290,7 @@ const GROUPS = {
   map: { quiet: true, run: (id, b) => social.map(id, b), view: (id, b) => ({ map: social.scene(id, b.since) }) },
   social: { run: (id, b) => social.social(id, b), view: (id, b) => ({ social: social.friends(id), chat: b.do === 'chat' || b.do === 'say' ? social.chat(id, b.id) : undefined }) },
   look: { run: () => '', view: (id, b) => (b.do === 'visit' ? { visit: social.visit(b.id, id) } : { card: social.card(b.id, id) }) },
-  wallet: { run: (id, b) => (b.do === 'list' ? '' : ['nap', 'napDuyet', 'napXong'].includes(b.do) ? topup.run(id, b) : b.do === 'ask' ? cash.ask(id, b) : b.do === 'cancel' ? cash.cancel(id, b.no) : A.fail('Không hiểu yêu cầu')), view: (id) => ({ wd: cash.mine(id), rule: cash.rule, demo: !!players[id].test, dep: topup.mine(id), top: topup.info(id) }) },
+  wallet: { run: (id, b) => (b.do === 'list' ? '' : THU_NGHIEM ? A.fail('Đảo Mây đang thử nghiệm, chưa mở nạp và rút') : ['nap', 'napDuyet', 'napXong'].includes(b.do) ? topup.run(id, b) : b.do === 'ask' ? cash.ask(id, b) : b.do === 'cancel' ? cash.cancel(id, b.no) : A.fail('Không hiểu yêu cầu')), view: (id) => ({ wd: cash.mine(id), rule: cash.rule, demo: !!players[id].test, dep: topup.mine(id), top: topup.info(id) }) },
   admin: { run: (id, b) => cash.admin(id, b), view: (id) => (isAdmin(id) ? { wd: cash.all(), dep: topup.all(), reports: book.reports.slice(0, 50).map((x) => ({ ...x, from: (players[x.from] || {}).name, name: social.nameOf(x.to) })) } : {}) }
 };
 const READ = new Set(['list', 'view', 'chat', 'card', 'visit', 'move']);
@@ -267,7 +299,7 @@ async function api(req, res, name) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Chỉ nhận POST' });
   let body;
   try { body = await readBody(req); } catch { return json(res, 400, { error: 'Dữ liệu sai' }); }
-  if (name === 'login') { touched = Date.now(); const r = login(body); return json(res, 200, { token: r.token, me: me(r.id), acct: players[r.id].acct, egg: egg.info() }); }
+  if (name === 'login') { touched = Date.now(); const r = login(body); if (!r) return json(res, 401, { error: 'Vé vào game đã hết hạn, hãy mở lại' }); return json(res, 200, { token: r.token, me: me(r.id), acct: players[r.id].acct, egg: egg.info() }); }
   const id = who((req.headers.authorization || '').replace(/^Bearer /, ''));
   if (!id) return json(res, 401, { error: 'Chưa đăng nhập' });
   if (name === 'ping') { touched = Date.now(); return json(res, 200, {}); }
@@ -295,7 +327,8 @@ async function api(req, res, name) {
     if (players[id].acct.needHero) return json(res, 409, { error: 'Hãy chọn anh hùng trước' });
     try { journey.gate(id, 'fight', 'fight'); } catch (e) { return json(res, 409, { error: e.message }); }
     if (busy.has(id)) return json(res, 409, { error: 'Acc này đang trong trận khác' });
-    res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', // kiểu này không bị proxy và Cloudflare gom lại hay nén
+      'X-Accel-Buffering': 'no' });
     return join(id, res);
   }
   return json(res, 404, { error: 'Không có' });
@@ -304,12 +337,19 @@ async function api(req, res, name) {
 http.createServer((req, res) => {
   let url;
   try { url = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); }
+  if (HUB && url === '/healthz') return json(res, 200, { ok: true });
+  // HubPi hỏi chuyển Hub <-> H: bản thử nghiệm luôn từ chối, HubPi tự hoàn lại Hub cho người chơi.
+  if (HUB && url === '/internal/hub/transfer') return HUB.isHub(req.headers['x-hub-secret']) ? json(res, 200, { ok: false, error: 'Đảo Mây đang thử nghiệm, chưa mở nạp và rút Hub' }) : json(res, 403, { error: 'Không có quyền' });
   if (url.startsWith('/api/')) return void api(req, res, url.slice(5)).catch((e) => { console.error(e); if (!res.headersSent) json(res, 500, { error: 'Lỗi máy chủ' }); });
+  if (HUB) { res.writeHead(404); return res.end(); } // giao diện do web HubPi phục vụ
   const rel = url === '/' ? '/index.html' : url;
   // Chỉ phục vụ file của game, không bao giờ phục vụ du-lieu/ hay mã máy chủ.
-  if (!/^\/(index\.html|(css|js|assets)\/[\w/-]+\.(css|js|webp|svg))$/.test(rel)) { res.writeHead(404); return res.end(); }
+  if (!/^\/(index\.html|(css|js|assets)\/[\w/-]+\.(css|js|webp|svg|mp3))$/.test(rel)) { res.writeHead(404); return res.end(); }
   if (rel === '/index.html') touched = Date.now();
-  fs.readFile(path.join(__dirname, rel), (e, d) => { res.writeHead(e ? 404 : 200, { 'Content-Type': TYPES[path.extname(rel)], 'Cache-Control': 'no-cache' }); res.end(e ? '' : d); });
+  fs.readFile(path.join(__dirname, rel), (e, d) => {
+    const r = !e && /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''), from = r && +r[1], to = r && Math.min(r[2] ? +r[2] : d.length - 1, d.length - 1); // nhạc cần đọc từng khúc mới tua được
+    if (r && from <= to) { res.writeHead(206, { 'Content-Type': TYPES[path.extname(rel)], 'Content-Range': `bytes ${from}-${to}/${d.length}`, 'Accept-Ranges': 'bytes', 'Content-Length': to - from + 1, 'Cache-Control': 'no-cache' }); return res.end(d.subarray(from, to + 1)); }
+    res.writeHead(e ? 404 : 200, { 'Content-Type': TYPES[path.extname(rel)], 'Cache-Control': 'no-cache' }); res.end(e ? '' : d); });
 }).listen(PORT, HOST, () => {
   console.log(`Đảo Mây: http://localhost:${PORT}`);
   if (TEST) for (const id of Object.keys(DM.TEST_ACCS)) console.log(`  acc test: http://localhost:${PORT}/?acc=${id}#/dau-truong`);

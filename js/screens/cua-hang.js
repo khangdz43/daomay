@@ -10,7 +10,7 @@
     const kind = A.kindOf(item.id), low = net.acct()[cur(item)] < item.price, own = A.owned(net.acct(), item.id).length, have = kind === 'hero' && own;
     return card({
       item, kind, note: own ? `Đang có ${own}` : kind === 'hero' ? `Khắc ${A.info(item.beats).el}` : `+${item.exp}% EXP`, cls: 'card--shop', tip: 'i:' + item.id,
-      footer: `${buffs(item.id)}<button class="buy${have ? ' is-own' : low ? ' is-low' : ''}" data-act="ask" data-arg="${item.id}"${have ? ' disabled' : ''}>${have ? 'Đã có' : `${num(item.price)} ${unit(item)}`}</button>`
+      footer: `${kind === 'hero' ? '' : buffs(item.id, 1, false, 1, 2)}<button class="buy${have ? ' is-own' : low ? ' is-low' : ''}" data-act="ask" data-arg="${item.id}"${have ? ' disabled' : ''}>${have ? 'Đã có' : `${num(item.price)} ${unit(item)}`}</button>`
     });
   }
   function confirm(s) {
@@ -43,7 +43,7 @@
         <div class="egg-offer__note">⏳ Do lượng trứng khan hiếm nên giá sẽ tăng dần theo thời gian.${e.day ? ` Hôm nay còn ${e.left}/${e.day} quả.` : ''}${e.next ? ` Sau ${left(e.next.at - Date.now())} nữa giá lên ${num(e.next.price)} H.` : ''}</div>
         ${out ? '<button class="btn-gold" disabled>Hôm nay đã hết trứng</button>' : `<a class="btn-gold" href="#/mo-trung">${ve ? `Mở miễn phí, còn ${ve} vé` : `Mở trứng, ${num(e.price)} H`}</a>`}
       </section>
-      <div class="shop-title"><h2>12 con giáp</h2><span>Chọn độ hiếm khi mua</span></div>${shelf(DM.PETS.filter((p) => p.kind === 'giap'))}
+      <div class="shop-title"><h2>12 con giáp</h2><span>Bấm giá để xem kỹ</span></div>${shelf(DM.PETS.filter((p) => p.kind === 'giap'))}
       <div class="shop-title"><h2>✨ Pet mới</h2><span>Vừa cập bến, giúp cả nông trại</span></div>${shelf(DM.PETS.filter((p) => p.kind === 'moi'))}
       <div class="shop-title"><h2>Pet đặc biệt</h2><span>Mua bằng xu, bán lại từ cấp 10</span></div>${shelf(DM.PETS.filter((p) => p.kind === 'db'))}`;
   }

@@ -39,14 +39,14 @@
   function browse(s) {
     const list = s.orders.filter((o) => o.side === s.tab && o.kind === s.kind).sort((x, y) => (y.item === s.want) - (x.item === s.want));
     return `${chips(s)}${s.want && s.tab === 'sell' ? `<div class="muted">Bạn đang cần ${thing(s.want).name}. ${list.some((o) => o.item === s.want && !o.mine) ? 'Các lệnh đúng loại nằm trên cùng.' : 'Chưa ai bán loại này.'}</div>${list.some((o) => o.item === s.want && !o.mine) ? '' : `<button class="btn-gold" data-act="form" data-arg="buy">＋ Đăng mua ${thing(s.want).name}</button>`}` : ''}<button class="${s.want && s.tab === 'sell' ? 'btn-blue' : 'btn-gold'}" data-act="form" data-arg="${s.tab}">${s.tab === 'sell' ? '＋ Đăng bán' : '＋ Đăng mua'}</button>
-      ${list.length ? list.map(order).join('') : `<div class="panel board__empty">${s.tab === 'sell' ? 'Chưa ai đăng bán loại này.' : 'Chưa ai đăng mua loại này.'}</div>`}`;
+      ${list.length ? list.map(order).join('') : `<div class="panel board__empty"><b>${s.tab === 'sell' ? 'Kệ này đang trống' : 'Chưa ai tìm mua loại này'}</b><span class="muted">${s.tab === 'sell' ? 'Bấm Đăng bán để là người đầu tiên, hoặc chọn loại khác ở trên.' : 'Chọn loại khác ở trên, hoặc đăng món bạn đang cần.'}</span></div>`}`;
   }
   function mine(s) {
-    const list = s.orders.filter((o) => o.mine), f = s.fee, next = f.tiers[f.at + 1], h = f.have, need = next && [['days', 'ngày chơi'], ['harvest', 'lần thu hoạch'], ['match', 'trận với người thật'], ['partner', 'bạn hàng khác nhau']].filter(([k]) => next[k]).map(([k, t]) => `${Math.min(h[k], next[k])}/${next[k]} ${t}`).join(', ');
+    const list = s.orders.filter((o) => o.mine), f = s.fee, next = f.tiers[f.at + 1], h = f.have, need = next && [['days', 'ngày chơi'], ['harvest', 'lần thu hoạch'], ['match', 'trận với người chơi khác'], ['partner', 'bạn hàng khác nhau']].filter(([k]) => next[k]).map(([k, t]) => `${Math.min(h[k], next[k])}/${next[k]} ${t}`).join(', ');
     return `<div class="panel fee">${row('Phí bán pet, trang bị, tinh thể', `${f.flat * 100}%`)}${row('Phí bán trứng, lương thực, cá', `${Math.round(f.now * 100)}%`)}${next ? `<div class="muted">Xuống ${Math.round(next.fee * 100)}%: ${need}</div>` : '<div class="muted">Bạn đang ở mức phí thấp nhất.</div>'}</div>
       <h2 class="team__title">Lệnh đang chờ (${list.length}/10)</h2>${list.map(order).join('') || '<div class="panel board__empty">Bạn chưa có lệnh nào.</div>'}`;
   }
-  const history = () => { const log = net.acct().log || []; return log.length ? `<div class="panel market-log">${log.map((x) => `<div>${esc(x.text)}<br><small class="muted">${DM.ui.when(x.at)}</small></div>`).join('')}</div>` : '<div class="muted">Chưa có giao dịch.</div>'; };
+  const history = () => { const log = net.acct().log || []; return log.length ? `<div class="panel market-log">${log.map((x) => `<div>${esc(DM.words(x.text))}<br><small class="muted">${DM.ui.when(x.at)}</small></div>`).join('')}</div>` : '<div class="muted">Chưa có giao dịch.</div>'; };
 
   function form(s) {
     const f = s.form, sell = f.side === 'sell', list = sell ? spare(s.kind) : goods(s.kind), it = list.find((x) => x.key === f.key);

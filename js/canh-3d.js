@@ -260,16 +260,19 @@ DM.g3 = (() => {
   function labels(host) {
     const box = document.createElement('div'), live = new Map(); box.className = 'g3-labels'; host.append(box);
     return {
-      put(view, key, x, y, z, html, { cls = '', act = '', arg = '', href = '', far = 1e9, small = 0 } = {}) {
+      put(view, key, x, y, z, html, { cls = '', act = '', arg = '', href = '', far = 1e9, small = 0, shy = false } = {}) {
         const p = view.spot(x, y, z); if (!p || p.d > far || p.x < -60 || p.x > view.w + 60 || p.y < -30 || p.y > view.h + 40) return;
         let q = live.get(key); const tag = act ? 'button' : href ? 'a' : 'div';
         if (!q || q.tag !== tag) { if (q) q.el.remove(); q = { tag, el: document.createElement(tag) }; box.append(q.el); live.set(key, q); }
-        if (q.html !== html) q.el.innerHTML = q.html = html;
+        if (q.html !== html) { q.html = html; q.el.innerHTML = DM.page(html); q.w = 0; }
         if (q.cls !== cls) q.el.className = 'g3-label ' + (q.cls = cls);
         if (q.act !== act + arg) { q.act = act + arg; if (act) { q.el.dataset.act = act; q.el.dataset.arg = arg; } } if (href && q.href !== href) q.el.href = q.href = href;
-        q.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)${small ? ` scale(${min(1, max(0.62, small / p.d)).toFixed(2)})` : ''}`; q.el.style.zIndex = 9999 - Math.round(p.d * 10); q.on = true;
+        q.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)${small ? ` scale(${min(1, max(0.62, small / p.d)).toFixed(2)})` : ''}`; q.el.style.zIndex = 9999 - Math.round(p.d * 10); q.on = true; q.x = p.x; q.y = p.y; q.d = p.d; q.shy = shy;
       },
-      done() { for (const [k, q] of live) { if (!q.on) { q.el.remove(); live.delete(k); } q.on = false; } }
+      // Tên người chơi chồng lên nhau thì chỉ giữ người đứng gần máy quay hơn.
+      done() {
+        const kept = []; for (const q of [...live.values()].filter((x) => x.on).sort((a, b) => a.shy - b.shy || a.d - b.d)) { if (!q.w) { q.w = q.el.offsetWidth || 60; q.h = q.el.offsetHeight || 30; } const hide = q.shy && kept.some((k) => abs(k.x - q.x) < (k.w + q.w) / 2 && k.y - k.h < q.y && q.y - q.h < k.y); if (hide !== !!q.hide) { q.hide = hide; q.el.style.visibility = hide ? 'hidden' : ''; } if (!hide) kept.push(q); }
+         for (const [k, q] of live) { if (!q.on) { q.el.remove(); live.delete(k); } q.on = false; } }
     };
   }
   return { mesh, attach, labels, shot, rgb, shade, blend, defs };

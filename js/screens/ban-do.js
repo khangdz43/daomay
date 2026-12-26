@@ -45,7 +45,7 @@
 
   function hunt(h) {
     const clock = (x) => new Date(x + 7 * 3600e3).toISOString().slice(11, 16), mine = Object.entries(h.cap).map(([k, n]) => `${gem(k, 13)} ${h.got[k] || 0}/${n}`).join(' ');
-    return h.open ? `<b>Đang săn!</b> Còn ${left(h.to - h.now)}, ${h.items.length} viên<br>${mine}` : `<b>Săn tinh thể</b> ${clock(h.from)}<br>Mở sau ${left(h.from - h.now)}`;
+    return h.open ? `<b>💎 Đang săn!</b> Còn ${left(h.to - h.now)}<br>${mine}` : `<b>💎 Săn tinh thể</b> lúc ${clock(h.from)}`;
   }
 
   DM.screen('ban-do', {

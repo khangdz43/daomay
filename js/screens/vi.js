@@ -43,11 +43,11 @@
     <label class="field">Số H muốn đổi<input inputmode="numeric" data-input="x" value="${s.x || ''}" placeholder="Từ 1"></label>
     ${row('H còn lại', num(net.acct().hub - s.x))}${row('xu sau khi đổi', num(net.acct().xu + s.x))}
     <button class="btn-gold" data-act="swap"${s.busy || s.x < 1 || s.x > net.acct().hub ? ' disabled' : ''}>Đổi ${num(s.x)} H thành ${num(s.x)} xu</button><div class="warn">Chỉ đổi một chiều. Xu không đổi ngược lại thành H được.</div></div>`;
-  const history = () => `<div class="panel market-log">${(net.acct().hist || []).map((x) => `<div class="row"><span>${esc(x.why)}<br><small>${when(x.at)}, còn ${num(x.bal)}</small></span><span style="color: ${x.d > 0 ? '#9BF0A8' : '#FFB3A8'}">${x.d > 0 ? '+' : ''}${num(x.d)} ${x.cur === 'hub' ? 'H' : 'xu'}</span></div>`).join('') || 'Chưa có giao dịch.'}</div>`;
+  const history = () => `<div class="panel market-log">${(net.acct().hist || []).map((x) => `<div class="row"><span>${esc(DM.words(x.why))}<br><small>${when(x.at)}, còn ${num(x.bal)}</small></span><span style="color: ${x.d > 0 ? '#9BF0A8' : '#FFB3A8'}">${x.d > 0 ? '+' : ''}${num(x.d)} ${x.cur === 'hub' ? 'H' : 'xu'}</span></div>`).join('') || 'Chưa có giao dịch.'}</div>`;
 
   DM.screen('vi', {
     title: 'Ví',
-    state: () => { const q = new URLSearchParams(location.hash.split('?')[1] || ''), pi = Number(q.get('pi')) || 1; return { tab: 'in', to: q.get('nap') === 'hub' ? 'hub' : 'xu', pi, piText: num(pi), dep: [], top: null, h: 0, x: 0, addr: '', sure: false, wd: [], rule: null, demo: false, busy: false, note: '', bad: false, n: 0 }; },
+    state: () => { const q = new URLSearchParams(location.hash.split('?')[1] || ''), pi = Number(q.get('pi')) || 1; return { tab: DM.HUB ? 'log' : 'in', to: q.get('nap') === 'hub' ? 'hub' : 'xu', pi, piText: num(pi), dep: [], top: null, h: 0, x: 0, addr: '', sure: false, wd: [], rule: null, demo: false, busy: false, note: '', bad: false, n: 0 }; },
     async enter(ctx) { ctx.set(pick(await net.send('wallet', { do: 'list' }))); },
     actions: {
       tab: (ctx, tab) => ctx.set({ tab, note: '' }),
@@ -73,11 +73,11 @@
     view(s) {
       const a = net.acct(), me = net.me() || {}, fee = s.rule ? Math.ceil(s.h * s.rule.FEE * 100) / 100 : 0;
       return `
-        ${header('Ví của tôi', '<div class="rate">1 Pi = 100 H = 100 xu</div>')}
+        ${header('Ví của tôi', '<div class="rate">' + (DM.HUB ? 'Thử nghiệm' : '1 Pi = 100 H = 100 xu') + '</div>')}
         ${scroll(`<div class="stack">
-          <div class="panel wallet"><img src="assets/hub.webp" alt="Hub"><div><div>H (Hub) khả dụng</div><div class="wallet__amount">${num(a.hub)}</div><div class="gold">${num(a.xu)} xu</div></div></div>
-          <div class="panel vault" style="padding: 9px 4px"><div><b>${num(a.hub)}</b>Khả dụng</div><div><b>${num(a.lockH)}</b>Đang khóa rút</div><div><b>${num(a.payH)}</b>Đang chuyển</div><div><b>${num(a.paidH)}</b>Đã trả</div></div>
-          ${tabs('tab', [['in', 'Nạp'], ['swap', 'Đổi xu'], ['out', 'Rút Pi'], ['log', 'Lịch sử']], s.tab, 'tabs--4')}
+          <div class="panel wallet"><img src="assets/hub.webp" alt="Hub"><div><div>${DM.HUB ? 'Hub trong game (Hub ảo)' : 'H (Hub) khả dụng'}</div><div class="wallet__amount">${num(a.hub)}</div>${DM.HUB ? '' : `<div class="gold">${num(a.xu)} xu</div>`}</div></div>
+          ${DM.HUB ? '<div class="panel withdraw"><div class="warn">Đây là Hub ảo để chơi thử, không phải Hub thật trong Ví Hub và không rút ra được. Khi mở chính thức, Hub trong game mới lấy từ Ví Hub của bạn.</div></div>' : `<div class="panel vault" style="padding: 9px 4px"><div><b>${num(a.hub)}</b>Khả dụng</div><div><b>${num(a.lockH)}</b>Đang khóa rút</div><div><b>${num(a.payH)}</b>Đang chuyển</div><div><b>${num(a.paidH)}</b>Đã trả</div></div>`}
+          ${DM.HUB ? '<h2 class="team__title">Lịch sử</h2>' : tabs('tab', [['in', 'Nạp'], ['swap', 'Đổi xu'], ['out', 'Rút Pi'], ['log', 'Lịch sử']], s.tab, 'tabs--4')}
           ${note(s)}
           ${s.tab === 'in' ? top(s) : s.tab === 'out' ? out(s) : s.tab === 'swap' ? swap(s) : history()}
           ${me.admin ? '<a class="btn-blue" href="#/quan-tri">Trang quản trị</a>' : ''}

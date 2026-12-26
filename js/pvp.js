@@ -230,7 +230,8 @@
     a.hp = Math.max(0, a.hp); b.hp = Math.max(0, b.hp);
   }
 
-  const NAMES = ['Minh Tuấn 92', 'Bé Heo Mập', 'LinhChi', 'Sói Cô Đơn', 'Gió Đầu Mùa', 'NamPro', 'Trà Sữa Full Topping', 'Hải Đăng', 'Mèo Lười', 'KhoaKhoa', 'Bảo Bảo', 'Cún Con', 'Thảo Nguyên', 'QuangHuy07', 'Cà Phê Muối', 'Nắng Hạ', 'Tí Nị', 'ĐạtVip', 'Ớt Hiểm', 'Mưa Tháng Sáu', 'Bún Đậu', 'Hoàng Tử Ếch', 'Phong Vân', 'NgọcAnh', 'Chú Bộ Đội', 'Kẹo Dừa', 'LongCáVàng', 'Sao Băng', 'Yến Nhi', 'Gà Rán', 'Trùm Xóm', 'Tùng Tùng', 'Mây Trắng', 'Anh Ba Khía', 'Vịt Quay', 'Hạ Vy', 'Đậu Đỏ', 'Cú Mèo', 'BinBin', 'Tôm Càng'];
+  // Tên nhân vật của đảo, không đặt giống tên người để khỏi giả làm người chơi thật.
+  const NAMES = ['Hộ Vệ Mây', 'Hộ Vệ Gió', 'Hộ Vệ Lửa', 'Hộ Vệ Suối', 'Hộ Vệ Rừng', 'Hộ Vệ Đá', 'Sói Gió', 'Sói Tuyết', 'Cáo Lửa', 'Cáo Trăng', 'Hổ Sấm', 'Hổ Mây', 'Rồng Suối', 'Rồng Đất', 'Ưng Bạc', 'Ưng Gió', 'Gấu Đá', 'Gấu Rừng', 'Hạc Trắng', 'Hạc Trăng', 'Báo Đêm', 'Báo Lửa', 'Rùa Ngọc', 'Rùa Đá', 'Lính Gác Tháp Mây', 'Lính Gác Cổng Đảo', 'Kiếm Khách Mây', 'Kiếm Khách Gió', 'Tinh Linh Suối', 'Tinh Linh Rừng'];
   const BOT_EDGE = 1.03; // máy mạnh hơn người chơi 3% lực chiến
 
   // Đối thủ máy khi không ghép được người. `bot: true` luôn được giữ trong dữ liệu.
@@ -238,7 +239,7 @@
     const near = (table, id) => { const ids = Object.keys(table), at = ids.indexOf(id) + Math.floor(rng() * 3) - 1; return ids[Math.max(0, Math.min(ids.length - 1, at))]; };
     const names = NAMES.filter((n) => n !== avoid), hero = near(HERO, me.hero), pet = near(PET, me.pet), level = Math.min(MAX_LEVEL, me.level + Math.floor(rng() * 2)), star = me.star, plv = (me.x && me.x.plv) || 1, pr = D().byId(D().PETS, pet).kind === 'giap' && D().byId(D().PETS, me.pet).kind === 'giap' ? (me.x && me.x.pr) || '' : '';
     const mul = (power(stats(me.hero, me.pet, me.level, me.star, 1, me.x)) * BOT_EDGE) / power(stats(hero, pet, level, star, 1, { plv, pr }));
-    return { name: 'Máy ' + names[Math.floor(rng() * names.length)], hero, pet, level, star, mul, look: me.look || {}, x: { plv, pr }, bot: true, rating: rating + 5 + Math.floor(rng() * 30) };
+    return { name: names[Math.floor(rng() * names.length)], hero, pet, level, star, mul, look: me.look || {}, x: { plv, pr }, bot: true, rating: rating + 5 + Math.floor(rng() * 30) };
   }
 
   // side: chỗ ngồi của người nhận. Thời gian hồi kỹ năng và việc bật Tự đánh của đối thủ thì không gửi.

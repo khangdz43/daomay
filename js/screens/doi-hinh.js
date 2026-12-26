@@ -15,7 +15,7 @@
     return `
       <div class="panel pet-box">
         <div class="boon__name">${A.info(c.id).name} <span class="tier-text ${tierClass(A.tierOf(c))}">${DM.tierName(A.tierOf(c))}</span> ${rank(c)}</div>${c.u === a.pet ? '' : `<button class="btn-gold" data-act="take"${busy}>Cho ${A.info(c.id).name} đi cùng</button>`}
-        ${cardAbout(A.keyOf(c), c.star, c.lv)}
+        <button class="kits" data-act="stats" aria-expanded="${!!s.stats}"><b>${A.info(c.id).name} giúp được gì?</b><span></span><em>${s.stats ? 'Thu gọn' : 'Xem'}</em></button>${s.stats ? cardAbout(A.keyOf(c), c.star, c.lv) : ''}
         <div class="row"><span>Năng lượng ${c.en}/100, thân mật ${c.bond}</span><span>Lương thực ${A.foods(a)}, trứng ${a.egg}</span></div>
         <div class="meter${c.en < 30 ? ' is-low' : c.en < 60 ? ' is-mid' : ''}"><div style="width: ${c.en}%"></div></div>
         ${c.en < A.FIGHT_EN ? '<div class="warn">Pet đói nên không giúp khi đánh. Cho ăn là đánh tiếp được ngay.</div>' : ''}
@@ -44,6 +44,7 @@
         const r = await net.op({ do: 'equip', u: c.u });
         ctx.set({ note: r.error || '', bad: !!r.error });
       },
+      stats: (ctx) => ctx.set((s) => ({ stats: !s.stats })),
       kits: (ctx) => ctx.set((s) => ({ kits: !s.kits })),
       feed: (ctx, what) => run(ctx, 'acct', { do: 'petfeed', u: target(ctx.state).u, what }),
       level: (ctx) => run(ctx, 'acct', { do: 'petup', u: target(ctx.state).u }, (r) => (r.error ? {} : { note: 'Pet đã lên cấp' })),

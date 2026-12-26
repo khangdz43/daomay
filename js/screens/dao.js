@@ -1,33 +1,19 @@
 (() => {
   const { save, sound } = DM;
 
-  const goal = ({ icon, title, percent, note, cta }) => `
-    <div class="panel goal">
-      <span class="goal__icon">${icon}</span>
-      <div class="goal__info">
-        <div class="strong">${title}</div>
-        <div class="goal__bar"><div style="width: ${percent}%"></div></div>
-        <div class="goal__note">${note}</div>
-      </div>
-      ${cta}
-    </div>`;
-  const link = (href, label) => `<a class="btn-teal btn-teal--small" href="#/${href}">${label}</a>`;
-
-  // Mục tiêu lớn tiếp theo, đổi dần theo tiến trình.
-  function mainGoal() {
-    const a = DM.net.acct();
-    if (DM.jr.mocReady(a)) return { icon: '🎁', title: `Quà mốc tầng ${((a.jr.m || 0) + 1) * 5}`, percent: 100, note: `Bạn đã qua tầng ${a.tower}`, cta: '<button class="btn-gold btn-gold--small" data-act="jrClaim" data-arg="moc">Nhận</button>' };
-    const best = a.tower || 0, next = (Math.floor(best / 5) + 1) * 5, foe = DM.battle.foeAt(next - 1);
-    if (best < 5) return { icon: `<img src="${DM.battle.pic(foe.src)}" alt="">`, title: 'Hạ Người Đá Cổ', percent: best * 20, note: `Trùm tầng 5, đã qua: tầng ${best}`, cta: link('leo-thap', 'Leo tháp') };
-    return { icon: `<img src="${DM.battle.pic(foe.src)}" style="filter: hue-rotate(${foe.hue}deg)" alt="">`, title: `Hạ ${foe.name}`, percent: (best % 5) * 20, note: `Trùm tầng ${next}, đã qua: tầng ${best}`, cta: link('leo-thap', 'Leo tháp') };
-  }
-
-  // Lối vào gom thành hai nhóm: cột trái là đồ của mình, hàng dưới là nơi để chơi.
-  const RAIL = [['doi-hinh', '🧙', 'Đội hình'], ['trang-bi', '👕', 'Trang bị'], ['ban-be', '💬', 'Bạn bè'], ['bxh', '🏆', 'Xếp hạng']];
-  const PLAY = [['leo-thap', '⚔️', 'Tháp Mây', () => `Tầng ${(DM.net.acct().tower || 0) + 1}`], ['dau-truong', '🥊', 'Đấu P2P', () => { const me = DM.net.me(); return me ? DM.pvp.tier(me.rating).name : 'Tìm trận'; }], ['ban-do', '🌏', 'Thế giới', () => 'Gặp bạn bè'], ['vuon', '🌱', 'Nông trại', () => 'Trồng, nuôi']];
+  // Lối vào: cột trái là đồ của mình, bốn ô lớn bên dưới là nơi để chơi, thứ ít bấm nằm trong nút Thêm.
+  const RAIL = [['doi-hinh', '🧙', 'Đội hình'], ['trang-bi', '👕', 'Trang bị'], ['ban-be', '💬', 'Bạn bè']], MORE = [['bxh', '🏆', 'Xếp hạng'], ['hanh-trinh', '🗺️', 'Hành trình']];
+  const PLAY = [['leo-thap', '⚔️', 'Tháp Mây', () => `Đánh quái, tầng ${(DM.net.acct().tower || 0) + 1}`], ['vuon', '🌱', 'Nông trại', () => 'Trồng cây, nuôi gà, cá'], ['dau-truong', '🥊', 'Đấu P2P', () => 'Đấu với người chơi'], ['ban-do', '🌏', 'Thế giới', () => 'Dạo chơi, kết bạn']];
   const isNew = (p) => (DM.ui.jrNew(p) ? ' is-new' : '');
-  const railLink = ([p, icon, label]) => (DM.can(p) ? `<a class="rail__item${isNew(p)}" href="#/${p}"><span>${icon}</span>${label}</a>` : '');
-  const playTile = ([p, icon, label, note]) => (DM.can(p) ? `<a class="play play--${p}${isNew(p)}" href="#/${p}"><span>${icon}</span><b>${label}</b><small>${note()}</small></a>` : `<button class="play is-shut" data-act="jrLock" data-arg="${p}" aria-label="${label}, chưa mở"><span>${icon}</span><b>${label}</b><small>🔒 Chưa mở</small></button>`);
+  // Nơi chưa mở vẫn hiện đủ, bấm vào thì có bảng nói cách mở và nút mở ngay (jrLock trong js/dan-duong.js).
+  const railLink = ([p, icon, label]) => (DM.can(p) ? `<a class="rail__item${isNew(p)}" href="#/${p}"><span>${icon}</span>${label}</a>` : `<button class="rail__item is-locked" data-act="jrLock" data-arg="${p}"><span>${icon}</span>${label}</button>`);
+  const playTile = ([p, icon, label, note]) => { const body = `<span>${icon}</span><b>${label}</b><small>${DM.can(p) ? note() : '🔒 Bấm để mở'}</small>`; return DM.can(p) ? `<a class="play play--${p}${isNew(p)}" href="#/${p}">${body}</a>` : `<button class="play play--${p} is-locked" data-act="jrLock" data-arg="${p}">${body}</button>`; };
+  const HOW = [['⚔️', 'Leo Tháp Mây', 'Vòng xanh khép thì Đỡ, vòng cam khép thì Né. Qua tầng nhận xu, EXP và đồ.'], ['👕', 'Mặc đồ, nuôi pet', 'Có đồ mới thì vào Trang bị mặc lên. Pet no bụng sẽ đánh giúp.'], ['🌱', 'Làm nông trại', 'Trồng cây, nuôi gà, thả cá để có đồ ăn cho pet và đồ để bán.'], DM.HUB ? ['💰', 'Hub', 'Mua mọi thứ trong game. Đang chơi thử nên đây là Hub ảo.'] : ['💰', 'Xu và H', 'Xu mua hầu hết mọi thứ. H mở trứng và mua anh hùng.'], ['🎯', 'Không biết làm gì?', 'Mở Nhiệm vụ rồi bấm Làm ngay ở việc trên cùng, game sẽ đưa bạn tới đúng chỗ.']];
+  const more = () => DM.ui.sheet('Thêm', `
+    <div class="more">${MORE.filter(([p]) => p !== 'hanh-trinh' || DM.jr.step(DM.net.acct())).map(([p, icon, label]) => (DM.can(p) ? `<a href="#/${p}" class="${isNew(p).trim()}"><span>${icon}</span>${label}</a>` : `<button class="is-shut" data-act="jrLock" data-arg="${p}"><span>🔒</span>${label}</button>`)).join('')}</div>
+    ${DM.ui.soundRows()}
+    <h3>Cách chơi</h3>
+    <div class="how">${HOW.map(([i, t, x]) => `<div><span>${i}</span><p><b>${t}</b>${x}</p></div>`).join('')}</div>`, '');
 
   const LINES = ['Leo tháp thôi!', 'Hôm nay gió đẹp ghê.', 'Nhìn vòng sáng mà đỡ nhé!', 'Đòn Hoàn hảo là đã nhất!', 'Ghép phước lành sẽ mạnh lắm.'];
   let tick, hush, live;
@@ -40,14 +26,15 @@
 
   DM.screen('dao', {
     title: 'Đảo',
-    state: () => ({ toast: '', n: 0, say: '', hop: 0, flat: false }),
+    state: () => ({ toast: '', n: 0, say: '', hop: 0, flat: false, more: false }),
     enter: (ctx) => { const el = document.querySelector('.island-live'); live = DM.m3.stage(el); el.onclick = () => ctx.def.actions.poke(ctx); if (!live) ctx.set({ flat: true }); tick = setInterval(() => ctx.set({}), 20000); },
     leave: () => { clearInterval(tick); clearTimeout(hush); },
     actions: {
       collect(ctx) {
         gain(ctx, save.harvest(), 'boon');
       },
-      mute(ctx) { sound.toggle(); ctx.set({}); },
+      more: (ctx) => ctx.set({ more: true }),
+      close: (ctx) => ctx.set({ more: false }),
       poke(ctx) {
         ctx.set((s) => ({ hop: s.hop + 1, say: LINES[s.hop % LINES.length] }));
         clearTimeout(hush);
@@ -55,7 +42,7 @@
       }
     },
     view(s) {
-      const team = DM.net.team(), hc = DM.account.card(DM.net.acct(), DM.net.acct().hero), hero = DM.byId(DM.HEROES, team.hero), pet = DM.byId(DM.PETS, team.pet), st = DM.account.statsOf(DM.net.acct()), ready = save.harvestReady(), now = DM.jr.step(DM.net.acct()), at = now ? DM.net.acct().jr.i : 99, due = DM.nv.due(DM.net.acct(), Date.now()), fest = DM.nv.event(Date.now()), dueE = DM.nv.dueEvent(DM.net.acct(), Date.now()), day = DM.jr.dayReady(DM.net.acct(), Date.now());
+      const team = DM.net.team(), hc = DM.account.card(DM.net.acct(), DM.net.acct().hero), hero = DM.byId(DM.HEROES, team.hero), pet = DM.byId(DM.PETS, team.pet), ready = save.harvestReady(), now = DM.jr.step(DM.net.acct()), at = now ? DM.net.acct().jr.i : 99, gift = DM.jr.ready(DM.net.acct()) || DM.jr.mocReady(DM.net.acct()) ? 1 : 0, due = DM.nv.due(DM.net.acct(), Date.now()), fest = DM.nv.event(Date.now()), dueE = DM.nv.dueEvent(DM.net.acct(), Date.now()), day = DM.jr.dayReady(DM.net.acct(), Date.now());
       return `
       <img class="backdrop backdrop--drift" src="assets/bg-dao.webp" alt="">
       <div class="sunbeam"></div>
@@ -67,13 +54,11 @@
         </a>
         ${DM.ui.balance()}
       </header>
-      <div class="island-stats"><i>❤️ ${DM.ui.num(st.hp)}</i><i>🛡️ ${st.def}</i><i>⚡ ${DM.ui.num(st.aspd)}</i><i>🎯 ${st.crit}%</i><i>🐾 ${team.star}★</i></div>
-      <nav class="rail rail--left" aria-label="Của tôi">${RAIL.map(railLink).join('')}</nav>
+      <nav class="rail rail--left" aria-label="Của tôi">${RAIL.map(railLink).join('')}<button class="rail__item${MORE.some(([p]) => isNew(p)) ? ' is-new' : ''}" data-act="more"><span>☰</span>Thêm</button></nav>
       <div class="rail rail--right">
-        <button class="rail__item" data-act="mute" aria-label="${sound.muted() ? 'Bật âm thanh' : 'Tắt âm thanh'}"><span>${sound.muted() ? '🔇' : '🔊'}</span>Âm thanh</button>
-        ${at < 3 ? '' : `<a class="rail__item" href="#/nhiem-vu"><span>📋</span>Nhiệm vụ${due ? `<b class="rail__n">${due}</b>` : ''}</a>
-        <a class="rail__item rail__item--fest" href="#/su-kien" aria-label="Sự kiện ${fest.name}"><span>${fest.icon}</span>Sự kiện${dueE ? `<b class="rail__n">${dueE}</b>` : ''}</a>
-        <button class="rail__item${ready < 10 ? ' is-idle' : ' is-due'}" data-act="collect"${ready < 10 ? ' disabled' : ''}><span>✨</span>${ready < 10 ? 'Đang luyện' : `+${ready} EXP`}</button>`}
+        <a class="rail__item${gift || at < 3 ? ' is-due' : ''}" href="#/nhiem-vu"><span>📋</span>Nhiệm vụ${gift + (at < 3 ? 0 : due) ? `<b class="rail__n">${gift + (at < 3 ? 0 : due)}</b>` : ''}</a>
+        ${at < 3 ? '' : `<a class="rail__item rail__item--fest" href="#/su-kien" aria-label="Sự kiện ${fest.name}"><span>${fest.icon}</span>Sự kiện${dueE ? `<b class="rail__n">${dueE}</b>` : ''}</a>
+        ${ready < 10 ? '' : `<button class="rail__item is-due" data-act="collect" aria-label="Nhận ${ready} EXP luyện tập"><span>✨</span>+${ready} EXP</button>`}`}
         ${day ? '<button class="rail__item is-due" data-act="jrClaim" data-arg="day" aria-label="Nhận quà ngày hôm nay"><span>🎁</span>Quà ngày</button>' : ''}
       </div>
       <div class="aura island-aura tier-${hero.tier}"></div>
@@ -84,8 +69,9 @@
       <img class="island-pet is-bouncy" src="${pet.src}" alt="${pet.name}">` : ''}
       ${s.say ? `<div class="bubble" data-key="say-${s.hop}">${s.say}</div>` : ''}
       ${s.toast ? `<div class="toast" data-key="toast-${s.n}">${s.toast}</div>` : ''}
-      <div class="goals"><nav class="plays" aria-label="Nơi để chơi">${PLAY.map(playTile).join('')}</nav>${now ? DM.ui.goalCard() : goal(mainGoal())}</div>
-      ${DM.ui.nav('dao')}`;
+      <nav class="goals plays" aria-label="Nơi để chơi">${PLAY.map(playTile).join('')}</nav>
+      ${DM.ui.nav('dao')}
+      ${s.more ? more() : ''}`;
     }
   });
 })();

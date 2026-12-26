@@ -17,7 +17,7 @@
 
   DM.screen('quan-tri', {
     title: 'Quản trị rút Pi',
-    state: () => ({ tab: 'wait', q: '', wd: null, dep: [], reports: [], form: null, text: '', busy: false, note: '', bad: false, n: 0 }),
+    state: () => ({ tab: DM.HUB ? 'rep' : 'wait', q: '', wd: null, dep: [], reports: [], form: null, text: '', busy: false, note: '', bad: false, n: 0 }),
     async enter(ctx) { const r = await net.send('admin', { do: 'list' }); ctx.set({ ...pick(r), note: r.error || '', bad: !!r.error }); },
     actions: {
       tab: (ctx, tab) => ctx.set({ tab, note: '' }),
@@ -36,8 +36,8 @@
         ${scroll(`<div class="stack">
           ${note(s)}
           ${!s.wd ? '<div class="panel board__empty">Chỉ tài khoản quản trị viên được vào trang này.</div>' : `
-          <div class="muted">Game không tự gửi Pi. Bạn chuyển trong Pi Wallet của mình rồi nhập mã giao dịch vào đây.</div>
-          ${tabs('tab', [['wait', 'Chờ'], ['paid', 'Đã chuyển'], ['rejected', 'Từ chối'], ['dep', 'Nạp'], ['rep', 'Báo cáo']], s.tab, 'tabs--5')}
+          <div class="muted">${DM.HUB ? 'Người chơi bị báo cáo trong chat. Nạp và rút đang đóng.' : 'Game không tự gửi Pi. Bạn chuyển trong Pi Wallet của mình rồi nhập mã giao dịch vào đây.'}</div>
+          ${DM.HUB ? '' : tabs('tab', [['wait', 'Chờ'], ['paid', 'Đã chuyển'], ['rejected', 'Từ chối'], ['dep', 'Nạp'], ['rep', 'Báo cáo']], s.tab, 'tabs--5')}
           ${s.tab === 'dep' ? s.dep.map((d) => `<div class="panel wd"><div class="wd__top"><b>${d.no}</b><span>${d.demo ? '<span class="demo">DEMO</span> ' : ''}${d.st === 'paid' ? 'Đã cộng' : 'Chờ Pi xác nhận'}</span></div><div class="wd__top"><span>${esc(d.name || '?')}</span><b>${num(d.pi)} Pi → ${num(d.get)} ${d.to === 'hub' ? 'H' : 'xu'}</b></div><div class="muted">${when(d.at)}</div>${d.tx ? `<code>Mã giao dịch: ${esc(d.tx)}</code>` : ''}</div>`).join('') || '<div class="muted">Chưa có đơn nạp.</div>' : s.tab === 'rep' ? s.reports.map((x) => `<div class="panel wd"><b>${esc(x.name || '?')}</b><div>${esc(x.why)}</div><div class="muted">${esc(x.from || '?')} báo lúc ${when(x.at)}</div></div>`).join('') || '<div class="muted">Chưa có báo cáo.</div>'
             : `<label class="field"><input data-input="find" value="${esc(s.q)}" placeholder="Tìm mã, tên, ví, giao dịch" aria-label="Tìm yêu cầu"></label>${list.map((x) => item(x, s)).join('') || '<div class="panel board__empty">Không có yêu cầu nào.</div>'}`}`}
         </div>`, 'scroll--full')}

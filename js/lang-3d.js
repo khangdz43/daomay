@@ -5,6 +5,7 @@
 (() => {
   const { mesh, labels, attach, blend, rgb } = DM.g3, { hero, pet, flock, walker, follow, TINH } = DM.m3, L = DM.land, { sin, cos, min, max, hypot, atan2, abs, PI } = Math;
   const TALL = new Set(['cay', 'cay2', 'phuong', 'tre', 'chuoi', 'sap-0', 'sap-1', 'sap-2', 'cong']);
+  const WIDE = { dinh: 6.5, nha: 4.6, 'nha-tranh': 4.6, dai: 6, thap: 6.5 }; // nhà lớn cũng che tầm nhìn, bán kính theo cỡ nhà
   const MAN = 0.65, F = L.PLACES.find((p) => p.id === 'vuon'), T = L.PLACES.find((p) => p.id === 'leo-thap'), esc = (s) => DM.ui.esc(s);
 
   mesh('dao', (b) => {
@@ -59,9 +60,9 @@
         const my = L.height(me.x, me.z);
 
         put('dao', 0, 0, 0); put('bien-may', me.x - me.x % 40, -7.5, me.z - me.z % 40); put('ho', L.LAKE.x, -0.05, L.LAKE.z);
-        // Cây chắn giữa máy quay và người chơi thì tạm ẩn.
+        // Cây, nhà chắn giữa máy quay và người chơi thì tạm ẩn.
         const cx = me.x + sin(cam.yaw) * cos(cam.pitch) * cam.dist, cz = me.z + cos(cam.yaw) * cos(cam.pitch) * cam.dist, ux = me.x - cx, uz = me.z - cz, uu = ux * ux + uz * uz || 1;
-        for (const q of world.things) { if (abs(q[1] - me.x) + abs(q[3] - me.z) > 200 && q[0] !== 'thap') continue; if (TALL.has(q[0])) { const k = ((q[1] - cx) * ux + (q[3] - cz) * uz) / uu, r = hypot(q[1] - cx - ux * max(0, min(1, k)), q[3] - cz - uz * max(0, min(1, k))); if (k < 0.93 && r < 2.6) continue; } put(...q); }
+        for (const q of world.things) { if (abs(q[1] - me.x) + abs(q[3] - me.z) > 200 && q[0] !== 'thap') continue; const wide = WIDE[q[0]] || (TALL.has(q[0]) ? 2.6 : 0); if (wide) { const k = ((q[1] - cx) * ux + (q[3] - cz) * uz) / uu, r = hypot(q[1] - cx - ux * max(0, min(1, k)), q[3] - cz - uz * max(0, min(1, k))); if (k > -0.35 && k < 0.93 && r < wide) continue; } put(...q); }
         for (const c of world.tiles) if (hypot(c.x - me.x, c.z - me.z) < 46) for (const q of c.list) put(...q);
         put('dinh-thap', T.x, L.height(T.x, T.z - 7) + 17.6, T.z - 7, 1, t * 0.3); hens.move(dt, t); if (hypot(me.x - pen[0], me.z - pen[1]) < 60) hens.draw(put, t, L.height, 0.85);
 
@@ -73,7 +74,7 @@
           if (d > 0.05) { const s = min(d, v * dt); o.x += a / d * s; o.z += c / d * s; run = min(1, v / 5); let r = atan2(a, c) - o.yaw; r = atan2(sin(r), cos(r)); if (d > 0.2) o.yaw += r * min(1, dt * 9); }
           o.v += (run - o.v) * min(1, dt * 7); o.phase += dt * 15 * o.v; const y = L.height(o.x, o.z), far = hypot(o.x - me.x, o.z - me.z);
           if (far < 110) { hero(put, o.hero, o.x, y, o.z, o.yaw, o.phase, o.v, t + o.seed, { s: MAN, look: o.look }); if (far < 65) { const p = follow(o, dt, MAN); pet(put, o.pet, p.x, L.height(p.x, p.z), p.z, p.yaw, p.phase, p.v, t + o.seed, { s: MAN }); } }
-          tag.put(view, 'p' + id, o.x, y + 2.55 * MAN, o.z, `${o.say ? `<q>${esc(o.say)}</q>` : ''}<b>${esc(o.name)}</b>${levels(o.level, o.pet, o.petLv)}`, { act: 'who', arg: id, far: 90, small: 30 });
+          tag.put(view, 'p' + id, o.x, y + 2.55 * MAN, o.z, `${o.say ? `<q>${esc(o.say)}</q>` : ''}<b>${esc(o.name)}</b><small>Cấp ${o.level}</small>`, { shy: true, act: 'who', arg: id, far: 90, small: 30 });
         }
 
         /* tinh thể */

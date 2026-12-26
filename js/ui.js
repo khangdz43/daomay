@@ -1,6 +1,8 @@
 // Các mảnh giao diện dùng lại ở nhiều màn hình. Mỗi hàm trả về một chuỗi HTML.
 DM.ui = (() => {
-  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const safe = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  // Trong HubPi, DM.page đổi chữ "xu" và "H" thành "Hub"; ghi dạng mã để tên và lời chat của người chơi không bị đổi theo.
+  const esc = (v) => (DM.HUB ? safe(v).replace(/([xX])u/g, '$1&#117;').replace(/H/g, '&#72;') : safe(v));
 
   const num = (n, digits = 2) => n.toLocaleString('vi-VN', { maximumFractionDigits: digits });
 
@@ -10,12 +12,15 @@ DM.ui = (() => {
 
   /* Ô số dư hẹp: từ 10.000 trở lên thì viết gọn, luôn làm tròn xuống. Số đầy đủ ở Ví và khi rê chuột. */
   const brief = (n) => (n < 1e4 ? num(n) : n < 1e6 ? `${num(Math.floor(n / 100) / 10, 1)}K` : `${num(Math.floor(n / 1e5) / 10, 1)}Tr`);
-  const balance = () => `<a class="balance" href="#/vi?nap" aria-label="Số dư ${num(DM.net.acct().hub)} H, ${num(DM.net.acct().xu || 0)} xu, bấm để nạp" title="${num(DM.net.acct().hub)} H, ${num(DM.net.acct().xu || 0)} xu"><img src="assets/hub.webp" alt="H"><span>${brief(DM.net.acct().hub)}</span><b class="xu">${brief(DM.net.acct().xu || 0)} xu</b><b class="plus">+</b></a>`;
+  const balance = () => {
+    const a = DM.net.acct(), all = DM.HUB ? `${num(a.hub)} Hub ảo` : `${num(a.hub)} H, ${num(a.xu || 0)} xu`;
+    return `<a class="balance" href="#/vi${DM.HUB ? '' : '?nap'}" aria-label="Số dư ${all}, bấm để ${DM.HUB ? 'xem ví' : 'nạp'}" title="${all}"><img src="assets/hub.webp" alt="H">${DM.HUB ? `<span>${a.hub < 1e6 ? num(a.hub) : brief(a.hub)} Hub</span><small class="ao">ảo</small>` : `<span>${brief(a.hub)}</span><b class="xu">${brief(a.xu || 0)} xu</b><b class="plus">+</b>`}</a>`;
+  };
 
   const header = (title, right = '') => `<header class="header"><h1>${title}</h1>${right}</header>`;
 
   // Chỉ số cộng thêm của một anh hùng hoặc pet, hiện ngay trên thẻ.
-  const buffs = (id, star = 1, next = false, plv = 1) => { const P = DM.pvp, h = DM.account.kindOf(id) === 'hero', [i, r] = id.split(':'), b = h ? P.base(i) : P.bonus(i, star, plv, r), p = h ? '' : '+', c = h ? '' : '%'; return `<span class="buffs${next ? ' is-next' : ''}"><i title="Máu">❤️${p}${num(b.hp)}${c}</i><i title="Thủ">🛡️${p}${num(b.def)}${c}</i><i title="Sức đánh">⚔️${p}${num(b.atk, 1)}${c}</i><i title="Tốc đánh">⚡${p}${num(b.aspd)}${c}</i><i title="Chí mạng">🎯${p}${num(b.crit)}%</i></span>`; };
+  const buffs = (id, star = 1, next = false, plv = 1, top = 5) => { const P = DM.pvp, h = DM.account.kindOf(id) === 'hero', [i, r] = id.split(':'), b = h ? P.base(i) : P.bonus(i, star, plv, r), p = h ? '' : '+', c = h ? '' : '%'; const all = [['Máu', '❤️', b.hp, 2, c], ['Thủ', '🛡️', b.def, 2, c], ['Sức đánh', '⚔️', b.atk, 1, c], ['Tốc đánh', '⚡', b.aspd, 2, c], ['Chí mạng', '🎯', b.crit, 2, '%']], keep = top < 5 ? [...all].sort((x, y) => y[2] - x[2]).slice(0, top) : all; return `<span class="buffs${next ? ' is-next' : ''}">${keep.map(([name, icon, v, d, u]) => `<i title="${name}">${icon}${top < 5 ? ` ${name} ` : ''}${p}${num(v, d)}${u}</i>`).join('')}</span>`; };
   const rank = (c) => `${c.lv ? `<small class="lv">Cấp ${c.lv}</small>` : ''}${c.star === undefined ? '' : stars(c.star)}`;
   const stars = (n) => `<small class="stars" aria-label="${n} sao">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></small>`;
   const statRow = (s) => [['❤️', 'Máu', num(s.hp)], ['🛡️', 'Thủ', s.def], ['⚡', 'Tốc đánh', num(s.aspd) + '/giây'], ['🎯', 'Chí mạng', s.crit + '%']].map(([i, k, v]) => `<div><span>${i}</span><b>${v}</b>${k}</div>`).join('');
@@ -43,15 +48,17 @@ DM.ui = (() => {
   const want = (ctx, item, n = 1) => { DM.sound.play('whiff'); ctx.set({ lack: { item, n }, note: '' }); };
   function lackSheet({ lack: l, busy }) {
     if (l.item) return `<div class="sheet" data-key="lack"><div class="panel sheet__box rise"><h2>Bạn còn thiếu ${num(l.n)} ${lackName(l.item)}</h2><div class="muted" style="text-align: center">Lấy ở đây:</div>${placeList(places(l.item))}<button class="btn-blue" data-act="lackClose">Để sau</button></div></div>`;
-    const a = DM.net.acct(), n = Math.ceil(l.n), can = l.cur === 'xu' && a.hub >= n, pi = Math.max(0.1, Math.ceil(n * 100 / DM.HUB_PER_PI) / 100);
+    const a = DM.net.acct(), n = Math.ceil(l.n), can = !DM.HUB && l.cur === 'xu' && a.hub >= n, pi = Math.max(0.1, Math.ceil(n * 100 / DM.HUB_PER_PI) / 100);
     return `<div class="sheet" data-key="lack"><div class="panel sheet__box rise"><h2>Bạn còn thiếu ${num(l.n)} ${UNIT[l.cur]}</h2>
-      ${row('Đang có', `${num(a.hub)} H, ${num(a.xu)} xu`)}${row('Nạp bằng Pi', `${num(pi)} Pi = ${num(pi * DM.HUB_PER_PI)} ${UNIT[l.cur]}`)}
+      ${row('Đang có', DM.HUB ? `${num(a.hub)} Hub` : `${num(a.hub)} H, ${num(a.xu)} xu`)}${DM.HUB ? '' : row('Nạp bằng Pi', `${num(pi)} Pi = ${num(pi * DM.HUB_PER_PI)} ${UNIT[l.cur]}`)}
       ${can ? `<button class="btn-blue" data-act="lackSwap"${busy ? ' disabled' : ''}>Đổi ${num(n)} H thành ${num(n)} xu</button>` : ''}
-      <div class="sheet__btns"><button class="btn-blue" data-act="lackClose">Để sau</button><a class="btn-gold" href="#/vi?nap=${l.cur}&pi=${pi}">Nạp ${UNIT[l.cur]} bằng Pi</a></div>${l.cur === 'xu' ? `<div class="muted" style="text-align: center">Hoặc kiếm xu miễn phí:</div>${placeList([['nhiem-vu', '📋 Làm nhiệm vụ hôm nay', 'Có xu và tinh thể'], ['leo-thap', '⚔️ Leo Tháp Mây', 'Mỗi tầng 1 tới 5 xu'], ['cho-p2p', '🏪 Bán đồ thừa ở Chợ P2P', '']].filter(([p]) => DM.can(p))).replace('is-main', '')}` : ''}</div></div>`;
+      <div class="sheet__btns"><button class="btn-blue" data-act="lackClose">Để sau</button>${DM.HUB ? '' : `<a class="btn-gold" href="#/vi?nap=${l.cur}&pi=${pi}">Nạp ${UNIT[l.cur]} bằng Pi</a>`}</div>${DM.HUB || l.cur === 'xu' ? `<div class="muted" style="text-align: center">Hoặc kiếm xu miễn phí:</div>${placeList([['nhiem-vu', '📋 Làm nhiệm vụ hôm nay', 'Có xu và tinh thể'], ['leo-thap', '⚔️ Leo Tháp Mây', 'Mỗi tầng 1 tới 5 xu'], ['cho-p2p', '🏪 Bán đồ thừa ở Chợ P2P', '']].filter(([p]) => DM.can(p))).replace('is-main', '')}` : ''}</div></div>`;
   }
   const acts = {
+    soundNext: (ctx) => { DM.sound.next(); ctx.set({}); },
+    soundFlip: (ctx, kind) => { DM.sound.flip(kind); ctx.set({}); },
     lackClose: (ctx) => ctx.set({ lack: null }),
-    lackGo: (ctx, to) => { ctx.set({ lack: null }); if (location.hash.replace(/^#\//, '') === to) DM.reopen(); else location.hash = '#/' + to; },
+    lackGo: (ctx, to) => { ctx.set({ lack: null }); if (location.hash.replace(/^#\//, '') === to) DM.reopen(); else DM.go(to); },
     lackSwap: (ctx) => run(ctx, 'acct', { do: 'toxu', n: Math.ceil(ctx.state.lack.n) }, (r) => (r.error ? {} : { note: 'Đã đổi sang xu, bấm lại để mua nhé' }))
   };
 
@@ -70,14 +77,15 @@ DM.ui = (() => {
     ['suu-tap', 'Sưu tập', 'nav-suu-tap'],
     ['vi', 'Ví', 'nav-vi']
   ];
-  const nav = (current) => `<nav class="nav">${TABS.map(([path, label, icon]) => !DM.can(path)
-    ? `<a role="button" class="is-shut" data-act="jrLock" data-arg="${path}" aria-label="${label}, chưa mở"><img src="assets/${icon}.webp" alt="">${label}</a>` :
-    `<a${DM.ui.jrNew(path) ? ' class="is-new"' : ''} href="#/${path}"${path === current ? ' aria-current="page"' : ''}><img src="assets/${icon}.webp" alt="">${label}</a>`).join('')}</nav>`;
+  // Mục chưa mở vẫn hiện, có ổ khóa nhỏ; bấm vào thì biết cách mở.
+  const nav = (current) => `<nav class="nav">${TABS.map(([path, label, icon]) => { const body = `<img src="assets/${icon}.webp" alt="">${label}`; return DM.can(path) ? `<a${DM.ui.jrNew(path) ? ' class="is-new"' : ''} href="#/${path}"${path === current ? ' aria-current="page"' : ''}>${body}</a>` : `<a role="button" class="is-locked" data-act="jrLock" data-arg="${path}">${body}</a>`; }).join('')}</nav>`;
+  // Hai công tắc nhạc nền và tiếng động.
+  const soundRows = () => `<div class="sound-rows">${[['nhac', '🎵', 'Nhạc nền', DM.sound.music()], ['tieng', '🔔', 'Tiếng động', DM.sound.fx()]].map(([k, icon, name, on]) => `<button role="switch" aria-checked="${on}" data-act="soundFlip" data-arg="${k}"><span>${icon} ${name}</span><i></i></button>`).join('')}<div class="sound-song"><span>Đang phát: <b>${DM.sound.song()}</b></span><button data-act="soundNext">Đổi bài</button></div></div>`;
 
   // Hàng 5 kỹ năng lúc đánh. sk: số giây còn phải chờ của 4 kỹ năng đầu; open: số kỹ năng đã mở; ch: phần trăm Tuyệt chiêu.
   function skillBar(hero, sk, ch, open = 4) {
-    const P = DM.pvp, one = (k, n) => { if (n >= open) return `<button class="sk is-shut" disabled aria-label="${k.name}, mở sau khi qua tầng ${n}"><span>🔒</span><small>Qua tầng ${n}</small></button>`; const cd = sk[n] || 0; return `<button class="sk${cd > 0 ? ' is-cooling' : ''}" data-press="skill" data-arg="${n}" style="--cd: ${(cd / k.cd) * 100}%" aria-label="${k.name}"><span>${k.icon}</span><small>${k.name}</small>${cd > 0 ? `<b>${Math.ceil(cd)}</b>` : ''}</button>`; };
-    return `<div class="skills" data-key="skills">${P.SKILLS[hero].map(one).join('')}<button class="sk sk--ult${ch >= 100 ? ' is-ready' : ''}" data-press="ult" style="--charge: ${ch}%" aria-label="Tuyệt chiêu ${P.ULT[hero].name}"><span>${ch >= 100 ? '🌟' : ch + '%'}</span><small>${ch >= 100 ? 'Tung chiêu!' : 'Tuyệt chiêu'}</small></button></div>`;
+    const P = DM.pvp, one = (k, n) => { if (n >= open) return ''; const cd = sk[n] || 0; return `<button class="sk${cd > 0 ? ' is-cooling' : ''}" data-press="skill" data-arg="${n}" style="--cd: ${(cd / k.cd) * 100}%" aria-label="${k.name}"><span>${k.icon}</span><small>${k.name}</small>${cd > 0 ? `<b>${Math.ceil(cd)}</b>` : ''}</button>`; };
+    return `<div class="skills" data-key="skills-${open}" style="--n: ${Math.min(4, open)}">${P.SKILLS[hero].map(one).join('')}<button class="sk sk--ult${ch >= 100 ? ' is-ready' : ''}" data-press="ult" style="--charge: ${ch}%" aria-label="Tuyệt chiêu ${P.ULT[hero].name}"><span>${ch >= 100 ? '🌟' : ch + '%'}</span><small>${ch >= 100 ? 'Tung chiêu!' : 'Tuyệt chiêu'}</small></button></div>`;
   }
   const autoBtn = (on) => `<button class="act act--auto${on ? ' is-on' : ''}" data-press="auto" aria-pressed="${on}"><span>${on ? '⏹️' : '🤖'}</span>${on ? 'Tự tay' : 'Tự đánh'}</button>`;
   // Bảng 5 kỹ năng trước trận: bấm để xem từng cái làm gì.
@@ -153,5 +161,5 @@ DM.ui = (() => {
     return r.error ? null : r;
   }
 
-  return { gearArt, gearAbout, cardAbout, about, farmLines, acts, short, want, places, placeList, lackSheet, stick, gem, thing, statText, sheet, tabs, note, left, when, back, run, stars, esc, num, tierClass, row, balance, header, nav, card, buffs, rank, statRow, scroll, skillBar, autoBtn, kitBox };
+  return { gearArt, gearAbout, cardAbout, about, farmLines, acts, short, want, places, placeList, lackSheet, stick, gem, thing, statText, sheet, tabs, note, left, when, back, run, stars, esc, num, tierClass, row, balance, header, nav, soundRows, card, buffs, rank, statRow, scroll, skillBar, autoBtn, kitBox };
 })();

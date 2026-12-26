@@ -283,7 +283,7 @@ test('tài khoản phụ không lấy được thưởng: ít đối thủ, đ�
 test('chờ trận đang đánh, chốt đúng một lần, giữ lịch sử, thưởng đúng', () => {
   const old = t; t = Date.UTC(2026, 11, 30, 12); const w = world(), a = w.players.a; w.book.week = M.weekKey(t); w.book.month = M.monthKey(t); due(w, a); w.season.record(w.players.b, { win: true, bot: true, hero: 'hoa', pet: 'ty', delta: 9, foe: 'Máy X' }); a.rating = 1200; const hub = a.acct.hub, clean = A.free(a.acct);
   t = Date.UTC(2027, 0, 1, 0, 0, 1); assert.equal(w.season.roll(true), true); assert.equal(a.rating, 1200); assert.equal(w.season.roll(false), false); assert.equal(a.rating, 1000); assert.equal(w.book.seasons.length, 1); assert.equal(w.book.seasons[0].key, '2026-12'); assert.equal(w.book.seasons[0].players[0].rating, 1200); assert.equal(a.acct.hub, hub + 200); assert.equal(A.free(a.acct), clean + 200, 'thưởng mùa phải rút được'); const pr = a.acct.promo; w.season.roll(false); assert.equal(A.free(a.acct), clean + 200); assert.equal(a.acct.promo, pr); w.season.roll(false); assert.equal(a.acct.hub, hub + 200);
-  assert(!w.book.seasons[0].players.find((x) => x.name === 'Tên b').prize, 'chỉ đánh máy thì không có quà'); assert.equal(w.players.b.hist[0].foe, 'Máy tập luyện'); assert(!JSON.stringify(w.season.past('b')).includes('"id"')); t = Date.UTC(2027, 0, 4); w.season.roll(false); assert.equal(w.book.seasons.length, 2); t = old;
+  assert(!w.book.seasons[0].players.find((x) => x.name === 'Tên b').prize, 'chỉ đánh máy thì không có quà'); assert(w.players.b.hist[0].bot); assert(!JSON.stringify(w.season.past('b')).includes('"id"')); t = Date.UTC(2027, 0, 4); w.season.roll(false); assert.equal(w.book.seasons.length, 2); t = old;
 });
 
 console.log('Kinh tế');

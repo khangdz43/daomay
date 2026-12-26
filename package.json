@@ -1,0 +1,11 @@
+{
+  "name": "dao-may",
+  "private": true,
+  "description": "Đảo Mây. Chạy riêng thì không cần cài gói; các gói dưới đây chỉ dùng khi ghép vào HubPi (hub/).",
+  "scripts": {
+    "start": "node may-chu.js",
+    "test": "node kiem-tra/luat.js && node kiem-tra/may-chu.js"
+  },
+  "dependencies": { "pg": "^8.13.0" },
+  "devDependencies": { "esbuild": "^0.24.0" }
+}

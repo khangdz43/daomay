@@ -12,6 +12,30 @@
       ${x.got ? '<span class="muted">Đã nhận</span>' : ok ? `<button class="btn-gold btn-gold--small" data-act="nvClaim" data-arg="${x.id}">Nhận</button>` : x.open ? `<a class="btn-teal btn-teal--small" href="#/${x.go}">Làm</a>` : `<button class="btn-teal btn-teal--small" data-act="jrLock" data-arg="${x.f}">🔒</button>`}</div>`;
   }
   const box = (x) => { const ok = !x.got && x.n >= x.need; return `<button class="chest${x.got ? ' is-got' : ok ? ' is-ready' : ''}" data-act="nvClaim" data-arg="${x.id}"${ok ? '' : ' disabled'}><span>${x.got ? '📭' : '🎁'}</span><b>${x.n}/${x.need}</b>${jrChips(x.gift)}</button>`; };
+  const goal = ({ icon, title, percent, note, cta }) => `
+    <div class="panel goal">
+      <span class="goal__icon">${icon}</span>
+      <div class="goal__info">
+        <div class="strong">${title}</div>
+        <div class="goal__bar"><div style="width: ${percent}%"></div></div>
+        <div class="goal__note">${note}</div>
+      </div>
+      ${cta}
+    </div>`;
+  const link = (href, label) => `<a class="btn-teal btn-teal--small" href="#/${href}">${label}</a>`;
+
+  // Mục tiêu lớn tiếp theo, đổi dần theo tiến trình.
+  function mainGoal() {
+    const a = DM.net.acct();
+    if (DM.jr.mocReady(a)) return { icon: '🎁', title: `Quà mốc tầng ${((a.jr.m || 0) + 1) * 5}`, percent: 100, note: `Bạn đã qua tầng ${a.tower}`, cta: '<button class="btn-gold btn-gold--small" data-act="jrClaim" data-arg="moc">Nhận</button>' };
+    const best = a.tower || 0, next = (Math.floor(best / 5) + 1) * 5, foe = DM.battle.foeAt(next - 1);
+    if (best < 5) return { icon: `<img src="${DM.battle.pic(foe.src)}" alt="">`, title: 'Hạ Người Đá Cổ', percent: best * 20, note: `Trùm tầng 5, đã qua: tầng ${best}`, cta: link('leo-thap', 'Leo tháp') };
+    return { icon: `<img src="${DM.battle.pic(foe.src)}" style="filter: hue-rotate(${foe.hue}deg)" alt="">`, title: `Hạ ${foe.name}`, percent: (best % 5) * 20, note: `Trùm tầng ${next}, đã qua: tầng ${best}`, cta: link('leo-thap', 'Leo tháp') };
+  }
+
+  // Việc chính luôn nằm trên cùng: bước Hành trình đang làm, xong Hành trình thì tới trùm tháp kế tiếp.
+  const rookie = () => { const a = net.acct(); return !!DM.jr.step(a) && a.jr.i < 3; }; // 3 việc đầu chưa bày nhiệm vụ ngày cho đỡ rối
+  const mainTask = () => `<h2 class="team__title">🎯 Việc chính</h2>${DM.jr.step(net.acct()) ? DM.ui.goalCard(true) : goal(mainGoal())}`;
   const order = (x) => (x.got ? 3 : x.n >= x.need ? 0 : x.open ? 1 : 2);
 
   DM.screen('nhiem-vu', {
@@ -20,9 +44,11 @@
       const a = net.acct(), t = now(), list = N.list(a, t), done = list.filter((x) => x.got).length;
       return `${header('Nhiệm vụ', `<div class="tower-tools">${balance()}${back()}</div>`)}
         ${scroll(`<div class="stack">${off()}
+          ${mainTask()}
+          ${rookie() ? '' : `<h2 class="team__title">📋 Hôm nay</h2>
           <div class="muted">Đã nhận ${done}/${list.length}. Làm mới sau ${left(midnight())}. Mỗi nhiệm vụ xong còn cho điểm sự kiện.</div>
           <div class="chests">${N.boxes(a, t).map(box).join('')}</div>
-          ${list.sort((x, y) => order(x) - order(y)).map(quest).join('')}
+          ${list.sort((x, y) => order(x) - order(y)).map(quest).join('')}`}
         </div>`, 'scroll--full')}`;
     }
   });

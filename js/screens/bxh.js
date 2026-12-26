@@ -25,13 +25,13 @@
     const g = d.goals && d.goals[kind], n = d.prizes && d.prizes.need[kind];
     if (!g) return '';
     const ok = Object.values(g).every(([have, need]) => have >= need), line = (k, label) => `<div class="row"><span>${label}</span><b class="${g[k][0] >= g[k][1] ? 'gold' : 'warn'}">${Math.min(g[k][0], g[k][1])}/${g[k][1]}</b></div>`;
-    return `<div class="panel fee"><b>${ok ? '✅ Bạn đủ điều kiện nhận thưởng' : 'Điều kiện nhận thưởng'}</b>${line('match', 'Trận với người thật')}${line('foes', 'Đối thủ khác nhau')}${line('days', 'Số ngày có đấu')}${line('age', 'Tuổi tài khoản (ngày)')}<div class="muted">Tính tối đa ${n.same} trận với cùng một người. Đối thủ phải có tài khoản từ ${d.prizes.age} ngày.</div></div>`;
+    return `<div class="panel fee"><b>${ok ? '✅ Bạn đủ điều kiện nhận thưởng' : 'Điều kiện nhận thưởng'}</b>${line('match', 'Trận với người chơi khác')}${line('foes', 'Đối thủ khác nhau')}${line('days', 'Số ngày có đấu')}${line('age', 'Tuổi tài khoản (ngày)')}<div class="muted">Tính tối đa ${n.same} trận với cùng một người. Đối thủ phải có tài khoản từ ${d.prizes.age} ngày.</div></div>`;
   }
 
   function rows(s) {
     const d = s.data, list = d[s.tab] || [];
     if (s.tab === 'past') return list.length ? list.map(season).join('') : '<div class="panel board__empty">Chưa có mùa nào kết thúc.</div>';
-    if (s.tab === 'hist') return list.length ? list.map((x) => `<div class="panel line"><b class="emo">${x.win ? '🏆' : '💥'}</b><div class="line__text"><b>${x.bot ? '🤖 ' : ''}${esc(x.foe)}</b><span class="muted">${when(x.at)}</span></div><b class="gold">${x.delta > 0 ? '+' : ''}${x.delta}</b></div>`).join('') : empty('Bạn chưa đấu trận nào.');
+    if (s.tab === 'hist') return list.length ? list.map((x) => `<div class="panel line"><b class="emo">${x.win ? '🏆' : '💥'}</b><div class="line__text"><b>${esc(x.foe === 'Máy tập luyện' ? 'Hộ Vệ Mây' : x.foe)}</b><span class="muted">${when(x.at)}</span></div><b class="gold">${x.delta > 0 ? '+' : ''}${x.delta}</b></div>`).join('') : empty('Bạn chưa đấu trận nào.');
     const top = s.tab === 'players' ? goals(d, 'month') : s.tab === 'week' ? goals(d, 'week') : '';
     if (!list.length) return top + empty('Chưa có ai đấu trận nào.');
     if (s.tab === 'players') return top + list.map((r, i) => row(i, r, DM.byId(DM.HEROES, r.hero), who(r), `${P.tier(r.rating).icon} ${P.tier(r.rating).name}, ${rate(r)}`, num(r.rating), 'điểm')).join('');
@@ -45,7 +45,7 @@
     const prize = (t) => t.map(([n, z]) => `Top ${n}: ${z}`).join('. ');
     if (s.tab === 'players') return `Reset 00:00 ngày 1 (UTC), còn ${left(d.nextMonth - d.now)}. ${prize(d.prizes.month)}.`;
     if (s.tab === 'week') return `Chốt 00:00 thứ Hai (UTC), còn ${left(d.nextWeek - d.now)}. ${prize(d.prizes.week)}.`;
-    return { heroes: 'Xếp theo số trận thắng P2P', pets: 'Xếp theo số trận thắng P2P', past: 'Kết quả đã chốt', hist: '30 trận gần nhất của bạn. Trận với máy ghi rõ là máy.' }[s.tab];
+    return { heroes: 'Xếp theo số trận thắng P2P', pets: 'Xếp theo số trận thắng P2P', past: 'Kết quả đã chốt', hist: '30 trận gần nhất của bạn.' }[s.tab];
   }
 
   const load = (ctx) => net.board().then((data) => ctx.set({ data, error: '' }), () => ctx.set({ error: 'Không tải được bảng xếp hạng.' }));

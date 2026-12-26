@@ -1,7 +1,8 @@
-// Âm thanh tạo bằng WebAudio, không cần file. Chỉ khởi động sau lần chạm đầu tiên.
+// Tiếng động tạo bằng WebAudio, nhạc nền là file MP3. Chỉ khởi động sau lần chạm đầu tiên.
 DM.sound = (() => {
-  let ac, out, band, noiseBuf, timer, beat = 0, mood = 'dao', resting = false;
-  const muted = () => DM.save.data.mute;
+  let ac, out, noiseBuf, mood = 'dao', resting = false;
+  // mute: tắt hết (nút loa nhanh). nhac, tieng: bật tắt riêng nhạc nền và tiếng động.
+  const D = () => DM.save.data, music = () => !D().mute && D().nhac, fx = () => !D().mute && D().tieng, muted = () => !music() && !fx();
 
   function unlock() {
     if (muted() || resting) return;
@@ -16,6 +17,7 @@ DM.sound = (() => {
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (ac.state === 'suspended') ac.resume();
+    player(); tune();
   }
 
   const ready = () => ac && ac.state === 'running' && !muted();
@@ -72,68 +74,58 @@ DM.sound = (() => {
     phase: () => { tone(70, 0.9, { type: 'sawtooth', gain: 0.18, to: 45 }); noise(0.7, { gain: 0.2, freq: 300 }); }
   };
 
-  // Nhạc nền: bản cổ điển trong sound-themes.js, mỗi bè đàn bằng một nhạc cụ tổng hợp.
-  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  const TIMBRE = { // [dạng sóng, bội số tần số, độ to], độ ngân, thời gian lên tiếng, lọc
-    piano: { w: [['triangle', 1, 1], ['sine', 2, 0.4], ['sine', 3, 0.12]], ring: 0.7, rise: 0.006 },
-    harp: { w: [['triangle', 1, 1], ['sine', 2, 0.25]], ring: 0.9, rise: 0.004 },
-    box: { w: [['sine', 1, 1], ['sine', 4, 0.22], ['sine', 2, 0.3]], ring: 1.1, rise: 0.003 },
-    strings: { w: [['sawtooth', 1, 0.7], ['sawtooth', 1.004, 0.6]], ring: 0.12, rise: 0.045, hold: true, cut: 1700 },
-    brass: { w: [['sawtooth', 1, 0.8], ['square', 1, 0.25]], ring: 0.08, rise: 0.02, hold: true, cut: 2300 }
-  };
-  function room() { // vang nhẹ như trong phòng hòa nhạc
-    band = ac.createGain();
-    const wet = ac.createGain(), conv = ac.createConvolver(), n = Math.floor(ac.sampleRate * 1.5), buf = ac.createBuffer(2, n, ac.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
-    conv.buffer = buf; wet.gain.value = 0.22;
-    band.connect(out); band.connect(conv).connect(wet).connect(out);
+  // Nhạc nền: một thẻ audio dùng cho mọi bài (điện thoại chỉ cho phát thẻ đã được chạm mở). Đổi nơi thì bài cũ nhỏ dần rồi bài mới vào;
+  // quay lại nơi cũ thì nghe tiếp chỗ đang dở chứ không phát lại từ đầu.
+  let el, gain, song = '', turn = {}, spot = {}, swap = 0;
+  const pick = () => { const list = DM.THEMES[mood]; return list[(turn[mood] || 0) % list.length]; };
+  const src = (name) => `assets/nhac/${name}.mp3`;
+  function player() {
+    if (el || !ac) return;
+    el = new Audio(); el.preload = 'auto';
+    gain = ac.createGain(); gain.gain.value = 0; ac.createMediaElementSource(el).connect(gain).connect(ac.destination);
+    el.addEventListener('ended', () => { spot[song] = 0; turn[mood] = (turn[mood] || 0) + 1; song = ''; tune(); });
   }
-  function note(kind, m, gain, dur, t) {
-    const k = TIMBRE[kind], g = ac.createGain(), end = t + dur + k.ring;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gain, t + k.rise);
-    if (k.hold) g.gain.setValueAtTime(gain * 0.85, t + Math.max(k.rise, dur * 0.8));
-    g.gain.exponentialRampToValueAtTime(0.0001, end);
-    let to = g;
-    if (k.cut) { to = ac.createBiquadFilter(); to.type = 'lowpass'; to.frequency.value = k.cut; to.connect(g); }
-    g.connect(band);
-    for (const [type, mul, vol] of k.w) { const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.value = hz(m) * mul; v.gain.value = vol; o.connect(v).connect(to); o.start(t); o.stop(end + 0.02); }
+  const on = () => music() && !resting && !document.hidden;
+  function start() {
+    const want = pick();
+    if (song !== want) { song = want; el.src = src(want); const at = spot[want] || 0; if (at) el.addEventListener('loadedmetadata', () => { if (song === want) el.currentTime = at; }, { once: true }); }
+    const p = el.play(); if (p) p.catch(() => {}); // trình duyệt chưa cho phát thì lần chạm sau thử lại
+    gain.gain.cancelScheduledValues(ac.currentTime); gain.gain.setTargetAtTime(1, ac.currentTime, 0.35);
   }
-  let heads = [], beatAt = 0;
-  function rewind() { const t = ac.currentTime + 0.08; beatAt = t; beat = 0; heads = DM.THEMES[mood].v.map(() => ({ i: 0, at: t })); }
-  function schedule() {
-    if (!ready()) return;
-    if (!band) room();
-    const m = DM.THEMES[mood], now = ac.currentTime;
-    if (heads.length !== m.v.length || Math.min(...heads.map((h) => h.at)) < now - 0.4) rewind(); // vừa đổi bài hoặc vừa bật lại
-    m.v.forEach((voice, k) => {
-      const h = heads[k];
-      while (h.at < now + 0.3) { const e = voice.n[h.i]; for (const x of e.m) note(voice.i, x, voice.g, e.d * m.u, Math.max(now, h.at)); h.at += e.d * m.u; h.i = (h.i + 1) % voice.n.length; }
-    });
-    while (m.drum && beatAt < now + 0.3) { const at = Math.max(0, beatAt - now); if (beat % 2) noise(0.04, { gain: 0.022, freq: 5000, at }); else tone(95, 0.13, { gain: 0.08, to: 45, at }); beat++; beatAt += m.drum * m.u; }
+  // Cho tiếng khớp với nơi đang đứng và công tắc: gọi lại bao nhiêu lần cũng được.
+  function tune() {
+    if (!el) return;
+    clearTimeout(swap);
+    if (on() && (!song || song === pick())) return el.paused || !song || gain.gain.value < 0.99 ? start() : undefined;
+    gain.gain.cancelScheduledValues(ac.currentTime); gain.gain.setTargetAtTime(0, ac.currentTime, 0.1);
+    swap = setTimeout(() => { if (song) spot[song] = el.currentTime; el.pause(); if (on()) start(); }, 350);
   }
-  function setMood(name) {
-    if (name === mood || !DM.THEMES[name]) return;
-    mood = name;
-    heads = [];
-    if (!band) return;
-    // Bài cũ tắt dần, bài mới vào trên đường tiếng riêng.
-    const old = band; old.gain.setTargetAtTime(0, ac.currentTime, 0.12); setTimeout(() => old.disconnect(), 1200);
-    band = null;
-  }
+  function setMood(name) { const next = DM.TUNE[name] || 'dao'; if (next === mood) return; mood = next; tune(); }
+  function next() { turn[mood] = (turn[mood] || 0) + 1; spot[pick()] = 0; if (!music()) flip('nhac'); else { unlock(); tune(); } }
 
   function toggle() {
-    DM.save.data.mute = !muted();
+    const off = !muted();
+    D().mute = off;
+    if (!off && muted()) D().nhac = D().tieng = true; // đang tắt riêng cả hai mà bấm loa thì mở lại hết
+    apply();
+  }
+  // Bật tắt riêng: 'nhac' hoặc 'tieng'. Đang tắt hết thì chỉ mở đúng loại vừa bấm.
+  function flip(kind) {
+    const d = D(), was = kind === 'nhac' ? music() : fx();
+    if (d.mute) { d.mute = false; d.nhac = d.tieng = false; }
+    d[kind] = !was;
+    apply();
+  }
+  function apply() {
     DM.save.store();
-    if (muted()) { if (ac) ac.suspend(); } else unlock();
+    if (muted()) { tune(); if (ac) setTimeout(() => muted() && ac.suspend(), 500); } else { unlock(); tune(); }
   }
 
-  function rest(on) { resting = on; if (!on) unlock(); else if (ac) ac.suspend(); }
+  function rest(yes) { resting = yes; if (!yes) return unlock(); if (el) el.pause(); if (ac) ac.suspend(); }
 
   addEventListener('pointerdown', unlock, { capture: true });
   addEventListener('keydown', unlock, { capture: true });
-  document.addEventListener('visibilitychange', () => { if (ac) { if (document.hidden) ac.suspend(); else if (!muted() && !resting) ac.resume(); } });
-  timer = setInterval(schedule, 90);
+  document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { if (el) el.pause(); ac.suspend(); } else unlock(); });
 
-  return { play: (name, arg) => FX[name] && FX[name](arg), mood: setMood, rest, toggle, muted };
+  return { play: (name, arg) => fx() && FX[name] && FX[name](arg), mood: setMood, rest, toggle, flip, next, song: () => DM.SONGS[pick()], music, fx, muted };
 })();

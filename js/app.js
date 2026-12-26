@@ -45,8 +45,9 @@
 
   function render(root, ctx) {
     const next = document.createElement('template');
-    next.innerHTML = ctx.def.view(ctx.state) + (ctx.state.lack ? DM.ui.lackSheet(ctx.state) : '') + DM.ui.guide(ctx); // bảng mời nạp dùng chung cho mọi màn
+    next.innerHTML = DM.page(ctx.def.view(ctx.state) + (ctx.state.lack ? DM.ui.lackSheet(ctx.state) : '') + DM.ui.guide(ctx)); // bảng mời nạp dùng chung cho mọi màn
     patchChildren(root, next.content);
+    root.classList.toggle('has-strip', !!root.querySelector('.jr-strip')); root.classList.toggle('has-nav', !!root.querySelector('.nav'));
   }
 
   const wish = () => location.hash.replace(/^#\/?/, '').split('?')[0];
@@ -102,6 +103,26 @@
     document.getElementById('app').replaceChildren();
     DM.sound.rest(true);
   };
+  // Đổi màn. Trong HubPi thì không thêm lịch sử, để nút Back của điện thoại thoát game đúng một lần bấm.
+  DM.go = (to) => { if (DM.HUB) location.replace('#/' + to); else location.hash = '#/' + to; };
+
+  // Trong HubPi phải có tài khoản thật từ máy chủ rồi mới mở game.
+  async function enterHub(root) {
+    if (window.parent === window) return location.replace('/game/dao-may'); // mở thẳng file game: về trang HubPi
+    const say = (text, retry) => { root.innerHTML = `<div class="nap"><div class="panel rest"><h2>Đảo Mây</h2><div class="muted" role="status">${DM.ui.esc(text)}</div>${retry ? '<button class="btn-gold">Thử lại</button>' : ''}</div></div>`; };
+    say('Đang vào đảo…');
+    await DM.net.login();
+    if (DM.net.online()) { root.replaceChildren(); return true; }
+    say(DM.net.why(), true);
+    root.querySelector('button').onclick = () => begin(root);
+  }
+
+  async function begin(root) {
+    if (DM.HUB && !(await enterHub(root))) return;
+    open(root);
+    if (!begin.idle) { begin.idle = true; DM.idle(); }
+  }
+
   DM.reopen = () => open(document.getElementById('app'));
   DM.wake = () => { DM.sound.rest(false); open(document.getElementById('app')); };
 
@@ -112,7 +133,7 @@
     const hide = () => { clearTimeout(wait); over = null; box.hidden = true; };
     function show(el) {
       const html = el.isConnected && DM.ui.about(el.dataset.tip); if (!html) return;
-      box.innerHTML = html; box.hidden = false;
+      box.innerHTML = DM.page(html); box.hidden = false;
       const b = el.getBoundingClientRect(), f = root.getBoundingClientRect(), k = f.width / FRAME.w || 1; box.style.transform = `scale(${k})`;
       const m = box.getBoundingClientRect(), x = Math.max(f.left + 8, Math.min(f.right - m.width - 8, b.left + b.width / 2 - m.width / 2)), up = b.top - m.height - 8;
       box.style.left = x + 'px'; box.style.top = (up > f.top + 4 ? up : Math.min(f.bottom - m.height - 8, b.bottom + 8)) + 'px';
@@ -132,6 +153,8 @@
     const root = document.getElementById('app');
     tips(root);
     root.addEventListener('click', (e) => {
+      const to = DM.HUB && e.target.closest('a[href^="#/"]');
+      if (to) { e.preventDefault(); DM.go(to.getAttribute('href').slice(2)); }
       if (e.target.closest('[data-act], a')) DM.sound.play('tap');
       dispatch(e, 'act');
       if (e.detail === 0) dispatch(e, 'press'); // kích hoạt bằng bàn phím hoặc trình đọc màn hình
@@ -149,8 +172,7 @@
     addEventListener('hashchange', () => { if (current) open(root); });
     addEventListener('resize', fit);
     fit();
-    open(root);
-    DM.idle();
-    DM.net.login().then(() => { if (current && route() !== current.path) open(root); else DM.refresh(); }); // số dư và thẻ thật từ máy chủ
+    begin(root);
+    if (!DM.HUB) DM.net.login().then(() => { if (current && route() !== current.path) open(root); else DM.refresh(); }); // số dư và thẻ thật từ máy chủ
   };
 })();

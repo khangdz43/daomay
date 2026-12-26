@@ -9,7 +9,9 @@
 
   const fail = (text, more) => { throw Object.assign(new Error(text), { friendly: true }, more); };
   // Thiếu tiền: báo kèm loại tiền và số còn thiếu, để trình duyệt mời đổi hoặc nạp thêm.
-  const lack = (a, cur, need) => { if (a[cur] < need) fail(cur === 'hub' ? 'Thiếu H' : 'Thiếu xu', { lack: { cur, n: money(need - a[cur]) } }); };
+  // Trong HubPi chỉ có một loại tiền: mọi khoản xu tính vào Hub.
+  const one = () => (isServer ? process.env.THU_NGHIEM === '1' : D.HUB), purse = (cur) => (one() ? 'hub' : cur);
+  const lack = (a, cur, need) => { cur = purse(cur); if (a[cur] < need) fail(cur === 'hub' ? 'Thiếu H' : 'Thiếu xu', { lack: { cur, n: money(need - a[cur]) } }); };
   // Thiếu đồ: báo kèm mã món và số còn thiếu, để trình duyệt chỉ chỗ mua, chỗ kiếm. item: food, egg, cr-tim, seed-ngo, chep, ao-may…
   const miss = (text, item, n = 1) => fail(text, { lack: { item, n } });
   // Con giáp có 5 độ hiếm nên mã hàng là `rong-con:Epic`; pet khác và anh hùng chỉ có mã thường.
@@ -34,6 +36,7 @@
   // Trả về phần Hub tặng đã tiêu, để người bán nhận lại đúng loại Hub đó.
   function move(a, cur, delta, why, promo = 0) {
     delta = money(delta);
+    if (cur === 'xu' && one()) { cur = 'hub'; promo = Math.max(promo, delta, 0); } // kiếm từ nguồn xu: vẫn ghi là phần không rút được
     if (!Number.isFinite(delta)) throw new Error('số tiền sai');
     lack(a, cur, -delta);
     let used = 0;
@@ -219,6 +222,7 @@
     return { id: key, u: same.u, dup: 'gem' };
   }
   function toXu(a, n) {
+    if (one()) fail('Game chỉ còn một loại tiền là Hub, không cần đổi');
     n = Number(n);
     if (!Number.isInteger(n) || n < 1) fail('Số H phải là số nguyên từ 1');
     move(a, 'hub', -n, 'Đổi sang xu');
@@ -231,6 +235,6 @@
     return { min: Math.ceil(p / 2), max: p * 2 + spent * 2, base: p + spent };
   }
 
-  Object.assign(api, { V, STAR_COST, MAX_STAR, MAX_CARDS, MAX_GEAR, SELL_LV, EGG_PRICE, FIGHT_EN, fail, lack, miss, kindOf, info, tierOf, keyOf, petFarm, farm, buyGear, money, move, free, give, fresh, up, petUp, choose, valid, card, owned, best, worn, team, statsOf, tire, need, addExp, buy, equip, starUp, foods, eat, petCost, petLevel, feedPet, piece, isWorn, addGear, wear, unwear, spare, gearUp, hatch, toXu, bounds });
+  Object.assign(api, { V, one, STAR_COST, MAX_STAR, MAX_CARDS, MAX_GEAR, SELL_LV, EGG_PRICE, FIGHT_EN, fail, lack, miss, kindOf, info, tierOf, keyOf, petFarm, farm, buyGear, money, move, free, give, fresh, up, petUp, choose, valid, card, owned, best, worn, team, statsOf, tire, need, addExp, buy, equip, starUp, foods, eat, petCost, petLevel, feedPet, piece, isWorn, addGear, wear, unwear, spare, gearUp, hatch, toXu, bounds });
   if (isServer) module.exports = api; else D.account = api;
 })();

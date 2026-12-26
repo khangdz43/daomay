@@ -1,8 +1,16 @@
 // Danh mục anh hùng và pet dùng chung cho máy chủ và các màn hình.
 window.DM = window.DM || {};
 
-DM.BALANCE = 320; // Hub tặng cho tài khoản mới, tiêu được nhưng không rút ra Pi được
-DM.STARTER_XU = 60;
+// Chạy trong HubPi: đăng nhập bằng tài khoản HubPi, đang thử nghiệm nên đóng nạp và rút.
+DM.HUB = typeof location !== 'undefined' && location.pathname.startsWith('/dao-may/');
+
+// Trong HubPi chỉ có một loại tiền là Hub: xu được tính và ghi thành Hub (1 xu = 1 Hub). Bản chạy riêng vẫn có H và xu.
+// words đổi chữ trong một câu, page đổi trong HTML: chỉ phần chữ và nhãn đọc, không đụng tên lớp CSS. Chữ người chơi gõ đi qua esc nên giữ nguyên.
+DM.words = (t) => (DM.HUB && typeof t === 'string' ? t.replace(/(^|[^\p{L}\p{N}])(xu|Xu|H)(?![\p{L}\p{N}])/gu, '$1Hub') : t);
+DM.page = (html) => (DM.HUB ? html.replace(/>[^<]+/g, DM.words).replace(/(aria-label|title)="[^"]*"/g, DM.words) : html);
+
+DM.BALANCE = 500; // Hub tặng cho tài khoản mới, tiêu được nhưng không rút ra Pi được
+DM.STARTER_XU = 500;
 DM.HUB_PER_PI = 100; // 1 Pi = 100 H = 100 xu
 DM.HERO_PRICE = 1000; // chỉ anh hùng và Trứng Bí Ẩn tính bằng H, mọi thứ khác bằng xu
 

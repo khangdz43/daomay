@@ -5,7 +5,7 @@
   const HARVEST_HOURS = 8, HARVEST_MAX = 240;
 
   const fresh = () => ({
-    best: 0, wins: 0, asc: 0, ascMax: 0, bestCombo: 0, tut: 0, mute: false,
+    best: 0, wins: 0, asc: 0, ascMax: 0, bestCombo: 0, tut: 0, mute: false, nhac: true, tieng: true,
     acct: DM.account.fresh(!!TEST), // bản sao để vẽ ngay; có máy chủ thì lấy theo máy chủ
     harvestAt: Date.now() - HARVEST_HOURS * 3600e3,
     pvp: { rating: TEST ? TEST.rating : 1000, win: 0, loss: 0, heroes: {}, pets: {} }, // chỉ dùng khi không có máy chủ

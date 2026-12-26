@@ -12,7 +12,7 @@
 .arena-stage { height: 190px; }
 .arena-stage .team__hero { width: 158px; height: 180px; left: 84px; }
 .pvp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0; text-align: center; font-size: 11px; line-height: 15px; color: var(--muted); }
-.pvp-stats div { padding: 6px 2px; border-radius: 10px; background: rgba(10,16,36,0.7); }
+.pvp-stats div { padding: 6px 2px; border-radius: 10px; background: rgba(29,35,96,0.7); }
 .pvp-stats span { display: block; font-size: 17px; line-height: 21px; }
 .pvp-stats b { display: block; font-size: 13px; line-height: 18px; color: #fff; }
 .arena-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -35,8 +35,8 @@
 .tabs--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .board { height: 588px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: none; }
 .board::-webkit-scrollbar { display: none; }
-.board__row { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 6px; border: 1px solid var(--line); border-radius: 14px; background: #16214A; }
-.board__row.is-me { border: 2px solid var(--gold-pick); background: #33305A; }
+.board__row { flex: none; display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 6px; border: 1px solid var(--line); border-radius: 14px; background: #2E3A8C; }
+.board__row.is-me { border: 2px solid var(--gold-pick); background: #5A3FC0; }
 .board__no { flex: none; width: 34px; text-align: center; font: 800 20px/26px var(--font-display); }
 .board__art { flex: none; width: 48px; height: 48px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; }
 .board__art img { width: 44px; height: 46px; object-fit: contain; }
@@ -59,7 +59,7 @@
 .stars i { font-style: normal; color: #4A5684; }
 .exp--wide { width: 100%; }
 .island-stats { position: absolute; left: 16px; top: 78px; display: flex; gap: 5px; pointer-events: none; }
-.island-stats i { padding: 2px 6px; border-radius: 9px; background: rgba(10,16,36,0.78); font: 700 11px/17px var(--font-body); white-space: nowrap; }
+.island-stats i { padding: 2px 6px; border-radius: 9px; background: rgba(29,35,96,0.78); font: 700 11px/17px var(--font-body); white-space: nowrap; }
 
 .pick-row .buffs, .shelf--pick .buffs { grid-template-columns: 1fr; padding: 2px 0 0 4px; text-align: left; line-height: 15px; }
 .pick-row .buffs { font-size: 10.5px; }
@@ -88,7 +88,7 @@
 .listing__name .lv, .listing__name .stars { font-size: 12px; }
 .listing__side { flex: none; width: 96px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .listing__side .buy { width: 100%; min-height: 40px; font-size: 13px; padding: 0; }
-.listing__side .buy:disabled { background: #34406E; border-color: var(--line); }
+.listing__side .buy:disabled { background: #4A58AC; border-color: var(--line); }
 .listing__side .listing__price { font-size: 18px; }
 .arena-note.is-good { border-color: #6FE3A8; }
 .market-log { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 18px; }
@@ -96,5 +96,5 @@
 .sell__rows { width: 100%; display: flex; flex-direction: column; gap: 6px; }
 
 /* Tự nghỉ khi không thao tác */
-.nap { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: #0a1024; }
+.nap { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: #1D2360; }
 .nap .panel { position: static; max-width: 340px; text-align: center; }

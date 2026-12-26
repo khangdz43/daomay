@@ -72,7 +72,7 @@ module.exports.create = ({ players, book, now, test }) => {
     if (!bot) { p.wk.real++; p.ms.real++; p.st.match++; }
     p.wk.pts += bot ? (win ? W.botWin : 0) : over ? 0 : win ? W.win : W.loss;
     for (const [b, id] of [[p.ms.heroes, hero], [p.ms.pets, pet]]) { const r = b[id] || (b[id] = { win: 0, n: 0 }); r.n++; if (win) r.win++; }
-    p.hist = [{ at: now(), win, bot, delta, foe: bot ? 'Máy tập luyện' : foe }, ...p.hist].slice(0, 30);
+    p.hist = [{ at: now(), win, bot, delta, foe }, ...p.hist].slice(0, 30);
   }
 
   const nextWeek = () => Date.parse(weekKey(now())) + 7 * NGAY, nextMonth = () => { const d = new Date(now()); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); };

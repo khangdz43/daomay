@@ -1,7 +1,11 @@
 // Mọi con số cân bằng ở phía máy chủ. Sửa ở đây rồi khởi động lại máy chủ là có hiệu lực.
 const PHUT = 60e3, GIO = 3600e3, NGAY = 24 * GIO;
+// Bản thử nghiệm trong HubPi (hub/chay.js bật): đóng nạp và rút, H thưởng cũng không rút được.
+const THU_NGHIEM = process.env.THU_NGHIEM === '1';
 module.exports = {
-  GIO, NGAY,
+  GIO, NGAY, THU_NGHIEM,
+  // Bản thử nghiệm: mỗi người (cũ và mới) nhận thêm một lần, cùng 500 H và 500 xu ban đầu, gộp lại là 10.000 Hub ảo, không rút được.
+  QUA_THU: { hub: 4500, xu: 4500 },
 
   // Rút H ra Pi: người thật chuyển, game không tự gửi. FEE = 0 nghĩa là không thu phí.
   RUT: { HUB_PER_PI: 100, MIN: 100, FEE: 0, MAX_OPEN: 3 },
@@ -74,7 +78,7 @@ module.exports = {
     // match: số trận hợp lệ, foes: số đối thủ khác nhau, days: số ngày (UTC) có đấu, same: tối đa bao nhiêu trận với cùng một người được tính.
     NEED: { week: { match: 5, foes: 3, days: 2, same: 3 }, month: { match: 20, foes: 6, days: 5, same: 5 } },
     AGE: 3, // tài khoản phải tạo đủ 3 ngày mới được nhận thưởng, và mới được tính là một đối thủ
-    H_RUT_DUOC: true, // Hub thưởng tuần và mùa rút ra Pi được, chủ game trả bằng Pi thật. Hub tặng lúc tạo tài khoản và lượt tháp đầu ngày vẫn không rút được.
+    H_RUT_DUOC: !THU_NGHIEM, // Hub thưởng tuần và mùa rút ra Pi được, chủ game trả bằng Pi thật. Hub tặng lúc tạo tài khoản và lượt tháp đầu ngày vẫn không rút được.
     WEEKLY: [[1, { hub: 60, xu: 100, tim: 3 }], [3, { hub: 30, xu: 60, tim: 1 }], [10, { hub: 10, xu: 30, vang: 3 }]],
     MONTHLY: [[1, { hub: 200, xu: 300, do: 3 }], [3, { hub: 100, xu: 180, do: 1 }], [10, { hub: 40, xu: 90, tim: 3 }], [50, { hub: 10, xu: 30, vang: 3 }]],
     ITEM: { xu: 50, vang: 2 } // chủ của anh hùng và pet đứng đầu
@@ -82,3 +86,6 @@ module.exports = {
 
   CHAT: { LEN: 200, MAP_LEN: 80, PER_MIN: 12, STRANGER: 3, KEEP: 60, LOG: 30, LOG_AGE: 15 * 60e3, REQ_HOUR: 10, REPORT_DAY: 5 }
 };
+
+// Bản trong HubPi chỉ có một loại tiền: gộp phần xu của giải thưởng vào Hub.
+if (THU_NGHIEM) for (const z of [...module.exports.MUA.WEEKLY, ...module.exports.MUA.MONTHLY].map((x) => x[1]).concat(module.exports.MUA.ITEM)) { z.hub = (z.hub || 0) + (z.xu || 0); delete z.xu; }

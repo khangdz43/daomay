@@ -186,9 +186,9 @@
   const fightPanel = (s) => `
     <button class="foe-tap${s.stun ? ' is-on' : ''}" data-key="tap" data-press="hitFoe" aria-label="Đánh dồn">${s.stun ? '<span>CHẠM LIÊN TỤC!</span>' : ''}</button>
     ${DM.ui.skillBar(b.hero, s.sk, s.charge, s.open)}
-    <div class="fight3" data-key="fight">
+    <div class="fight3${canAuto() ? '' : ' fight3--two'}" data-key="fight">
       <button class="act act--guard${s.near === 'g' ? ' is-alert' : ''}" data-press="guard"><span>🛡️</span>Đỡ</button>
-      ${canAuto() ? DM.ui.autoBtn(s.auto) : '<div class="act act--auto is-shut"><span>🔒</span>Tự đánh</div>'}
+      ${canAuto() ? DM.ui.autoBtn(s.auto) : ''}
       <button class="act act--dodge${s.near === 'd' ? ' is-alert' : ''}" data-press="dodge"><span>💨</span>Né</button>
     </div>`;
 
@@ -239,18 +239,15 @@
   const firstPanel = () => `
       <div class="panel rest rise" data-key="intro">
         <h2>Trận đầu tiên</h2>
-        <div class="howto"><div><b class="is-guard">ĐỠ</b>khi vòng xanh khép</div><div><b class="is-dodge">NÉ</b>khi vòng cam khép</div></div>
-        <div>Anh hùng tự đánh. Bạn chỉ cần bấm đúng nút lúc vòng khép lại, vài lần đầu trận đấu sẽ chậm lại để bạn kịp bấm.</div>
+        <div>Anh hùng tự đánh. Vòng xanh khép lại thì bấm Đỡ, vòng cam thì bấm Né. Vài lần đầu trận đấu sẽ chậm lại để bạn kịp bấm.</div>
         <button class="btn-gold" data-act="start">Vào trận!</button>
       </div>`;
   function introPanel(s) {
     if (first()) return firstPanel();
-    const team = DM.net.team(), hero = DM.byId(DM.HEROES, team.hero), kit = B.KITS[team.hero], st = DM.account.statsOf(DM.net.acct());
+    const team = DM.net.team(), hero = DM.byId(DM.HEROES, team.hero), kit = B.KITS[team.hero];
     return `
       <div class="panel rest rise" data-key="intro">
         <h2>Leo Tháp Mây</h2>
-        ${s.kits ? '' : `<div class="howto"><div><b class="is-guard">ĐỠ</b>khi vòng xanh khép</div><div><b class="is-dodge">NÉ</b>khi vòng cam khép</div></div>
-        <div class="pvp-stats">${DM.ui.statRow(st)}</div>`}
         ${DM.ui.kitBox(team.hero, s.kits, kit.ultText)}
         ${s.kits ? `<div class="kit"><b>Nét riêng của ${hero.name}</b>${kit.trait}.</div>` : ''}
         ${s.kits ? '' : floors(s)}
@@ -265,7 +262,7 @@
     const news = [r.up && `Lên cấp ${DM.net.team().level}!`, r.record && `Kỷ lục mới: qua tầng ${r.reach}`].filter(Boolean);
     return `
       <div class="panel rest rise" data-key="end">
-        <h2>${r.cleared ? `Đã qua ${r.cleared} tầng, tới tầng ${r.reach}` : `Dừng ở tầng ${r.floor}`}</h2>
+        <h2>${r.cleared === 1 ? `Đã qua tầng ${r.reach}!` : r.cleared ? `Đã qua ${r.cleared} tầng, tới tầng ${r.reach}` : `Dừng ở tầng ${r.floor}`}</h2>
         ${news.map((n) => `<div class="news">🎉 ${n}</div>`).join('')}
         <div class="stats">${stat('+' + r.exp, 'EXP')}${stat('x' + r.combo, 'Combo')}${stat(r.perfects, 'Hoàn hảo')}</div>
         ${lootPanel(s.loot)}
@@ -315,6 +312,6 @@
       </header>
       ${boonTags(s)}
       ${PANELS[s.ui](s)}
-      ${s.paused ? '<div class="paused" data-key="paused"><div class="panel rest"><h2>Tạm dừng</h2><button class="btn-gold" data-act="pause">Chơi tiếp</button><a class="btn-blue" href="#/dao">Dừng lượt, nhận thưởng</a></div></div>' : ''}`
+      ${s.paused ? '<div class="paused" data-key="paused"><div class="panel rest"><h2>Tạm dừng</h2>' + DM.ui.soundRows() + '<button class="btn-gold" data-act="pause">Chơi tiếp</button><a class="btn-blue" href="#/dao">Dừng lượt, nhận thưởng</a></div></div>' : ''}`
   });
 })();

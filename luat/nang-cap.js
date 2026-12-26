@@ -44,6 +44,12 @@ function player(p, now) {
   // Tầng đã qua của bản cũ (tháp 10 tầng): đã mở độ khó Mây nghĩa là từng qua cả 10 tầng.
   p.acct.tower = Math.max(p.acct.tower, p.tw.best || 0, p.tw.asc ? 10 : 0);
   if (old) p.acct.jr.m = Math.floor(p.acct.tower / 5); // chỉ tặng quà cho các mốc tháp vượt được từ nay
+  if (C.THU_NGHIEM && !p.quaThu) {
+    p.quaThu = 1;
+    A.move(p.acct, 'hub', C.QUA_THU.hub, 'Quà chơi thử', C.QUA_THU.hub);
+    A.move(p.acct, 'xu', C.QUA_THU.xu, 'Quà chơi thử');
+  }
+  if (A.one() && p.acct.xu > 0) { const n = p.acct.xu; p.acct.xu = 0; A.move(p.acct, 'hub', n, 'Gộp số dư cũ', n); }
   if (!p.farm.pond) p.farm.pond = { size: C.VUON.POND, fish: [] };
 }
 module.exports.player = player;

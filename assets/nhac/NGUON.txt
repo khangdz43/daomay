@@ -1,0 +1,10 @@
+Nhạc nền của Đảo Mây. Mọi bài đều phát hành theo giấy phép CC0 (dùng tự do, kể cả thương mại, không bắt buộc ghi công), lấy từ OpenGameArt.org.
+Đã chỉnh: cân độ to, thêm đoạn nhỏ dần ở cuối, nén MP3.
+
+Juhani Junkala (SubspaceAudio), JRPG Music Pack 1, 2, 4, 5
+  https://opengameart.org/content/jrpg-pack-1-exploration   dong-co, dao-nhiet-doi, dem-thao-nguyen
+  https://opengameart.org/content/jrpg-pack-2-towns         que-nha, thoi-gian-ngung, bo-nang, phien-cho
+  https://opengameart.org/content/jrpg-pack-4-calm          mua-he, ngay-yen-binh, ban-tho-au
+  https://opengameart.org/content/jrpg-pack-5-action        san-sang, tien-quan, phu-thuy
+cynicmusic, Town Theme RPG
+  https://opengameart.org/content/town-theme-rpg            lang-may

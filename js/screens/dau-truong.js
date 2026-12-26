@@ -92,7 +92,7 @@
         ${s.note ? `<div class="panel arena-note">${esc(s.note)}</div>` : ''}
         <button class="btn-gold" data-act="find"${me ? '' : ' disabled'}>Tìm trận</button>
         <div class="arena-links"><a class="btn-blue" href="#/doi-hinh">Đổi đội hình</a><a class="btn-blue" href="#/bxh">🏆 Xếp hạng</a></div>
-        <div class="muted">${net.online() === false ? 'Chưa nối máy chủ, nên chỉ đấu với máy.' : 'Dùng 5 kỹ năng, bấm Đỡ khi địch gồng chiêu. Bật Tự đánh thì máy bấm giúp, nhưng tự tay chơi giỏi vẫn thắng nhiều hơn.'}</div>
+        <div class="muted">${net.online() === false ? 'Chưa nối được máy chủ, trận này không tính lên bảng xếp hạng.' : 'Dùng 5 kỹ năng, bấm Đỡ khi địch gồng chiêu. Bật Tự đánh thì game bấm giúp, nhưng tự tay chơi giỏi vẫn thắng nhiều hơn.'}</div>
       </div>`;
   }
 

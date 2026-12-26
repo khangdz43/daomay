@@ -8,7 +8,7 @@
   const CHAPS = ['Bước đầu lên tháp', 'Dựng nông trại', 'Ra thế giới', 'Vững tay'];
   const STEPS = [
     { id: 'thap1', chap: 0, icon: '⚔️', title: 'Vượt tầng 1 Tháp Mây', hint: 'Vòng xanh khép thì Đỡ, vòng cam khép thì Né', go: 'leo-thap', kind: 'tower', need: 1, gift: { xu: 30, exp: 150, gear: ['ao-may'] }, open: ['trang-bi'] },
-    { id: 'mac', chap: 0, icon: '👕', title: 'Mặc chiếc áo vừa nhận', hint: 'Bấm 2 lần vào áo trong kho đồ để mặc', go: 'trang-bi', kind: 'worn', need: 1, gift: { xu: 20, exp: 100, gear: ['kiem-may'] } },
+    { id: 'mac', chap: 0, icon: '👕', title: 'Mặc chiếc áo vừa nhận', hint: 'Chạm vào chiếc áo trong Kho đồ rồi bấm Mặc vào', go: 'trang-bi', kind: 'worn', need: 1, gift: { xu: 20, exp: 100, gear: ['kiem-may'] } },
     { id: 'thap3', chap: 0, icon: '⚔️', title: 'Qua tầng 3 Tháp Mây', hint: 'Mặc thêm kiếm sẽ đánh mạnh hơn', go: 'leo-thap', kind: 'tower', need: 3, gift: { xu: 30, exp: 200, cr: { trang: 30 }, gear: ['ao-may'] } },
     { id: 'sao', chap: 0, icon: '⭐', title: 'Nâng một món đồ lên 1 sao', hint: 'Cần một món cùng tên, 30 tinh thể trắng và một ít xu. Quà vừa rồi có đủ cho chiếc áo', go: 'trang-bi', kind: 'star', need: 1, gift: { xu: 20, exp: 150, ve: 1 }, open: ['cua-hang', 'mo-trung', 'vi'] },
     { id: 'trung', chap: 0, icon: '🥚', title: 'Mở Trứng Bí Ẩn miễn phí', hint: 'Gõ trứng 3 lần để nở ra một con giáp', go: 'mo-trung', kind: 'ev', ev: 'acct.hatch', need: 1, gift: { xu: 30, exp: 100, food: 3 }, open: ['suu-tap'] },

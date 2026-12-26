@@ -2,13 +2,14 @@
 DM.net = (() => {
   const P = DM.pvp, KEY = 'dao-may-token' + (DM.ACC || DM.MOI ? ':' + (DM.ACC || DM.MOI) : '');
   const LOCAL_WAIT = 3;
-  let token = null, online = null, mine = null, egg = null;
+  let token = null, online = null, mine = null, egg = null, why = '';
+  const LOST = 'Mất kết nối máy chủ, hãy thử lại';
 
-  const post = (name, body, signal) => fetch('/api/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body || {}), signal });
+  const post = (name, body, signal) => fetch('api/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body || {}), signal });
   const localMe = () => { const { rating, win, loss } = DM.save.data.pvp; return { name: DM.ACC ? DM.TEST_ACCS[DM.ACC].name : 'Bạn', rating, win, loss }; };
 
   // Tài khoản: có máy chủ thì máy chủ quyết định, không có thì tính trên bản lưu ở máy này.
-  const A = DM.account, acct = () => DM.save.data.acct, team = () => A.team(acct());
+  const A = DM.account, acct = () => { const a = DM.save.data.acct; if (DM.HUB && a) a.xu = a.hub; return a; }, team = () => A.team(acct());
   function setAcct(a) { if (A.valid(a)) { DM.save.data.acct = a; DM.save.store(); } }
   async function call(name, body) {
     try {
@@ -16,6 +17,7 @@ DM.net = (() => {
       if (r.status === 401) { await login(); r = await post(name, body); } // máy chủ vừa khởi động lại: đăng nhập lại rồi gửi đúng lệnh đó
       const d = await r.json();
       if (d.acct) setAcct(d.acct); if (d.egg) egg = d.egg;
+      if (d.error) d.error = DM.words(d.error); if (d.note) d.note = DM.words(d.note);
       return d;
     } catch { return { error: 'Mất kết nối máy chủ' }; }
   }
@@ -30,6 +32,7 @@ DM.net = (() => {
   async function op(body) {
     if (online === null) await login();
     if (online) return call('acct', { rid: rid(), ...body });
+    if (DM.HUB) return { error: LOST };
     try { ({ buy: () => A.buy(acct(), body.id), star: () => A.starUp(acct(), body.u), equip: () => A.equip(acct(), body.u), choose: () => A.choose(acct(), body.id) })[body.do](); DM.save.store(); return {}; } catch (e) { return { error: e.message }; }
   }
   async function market(body) {
@@ -45,7 +48,18 @@ DM.net = (() => {
 
   let logging = null;
   const login = () => logging || (logging = signIn().finally(() => { logging = null; }));
+  // Trong HubPi: xin vé ở trang mẹ (components/game/IslandFrame.tsx) rồi đổi lấy phiên chơi. Không chơi tạm trên máy khi mất mạng.
+  async function hubSignIn() {
+    try {
+      const { ticket } = await window.parent.pihubIsland.request('POST', '/api/island/ticket');
+      const r = await post('login', { ticket }), d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      token = d.token; mine = d.me; online = true; why = ''; egg = d.egg || egg; setAcct(d.acct);
+    } catch (e) { if (!token) online = false; why = (e && e.message) || LOST; }
+    return mine;
+  }
   async function signIn() {
+    if (DM.HUB) return hubSignIn();
     try {
       if (location.protocol === 'file:') throw 0;
       let old = null;
@@ -60,7 +74,7 @@ DM.net = (() => {
   }
 
   // onMsg nhận: wait, match, s (trạng thái mỗi 0,1 giây), end, lost. Trả về { act, stop }.
-  function fight(onMsg) { return online ? remote(onMsg) : local(onMsg); }
+  function fight(onMsg) { return online || DM.HUB ? remote(onMsg) : local(onMsg); }
 
   function remote(onMsg) {
     const ctl = new AbortController();
@@ -98,7 +112,7 @@ DM.net = (() => {
       mine = localMe();
       send({ k: 'end', win, delta, exp, up, me: mine });
     };
-    send({ k: 'wait', botAfter: LOCAL_WAIT });
+    send({ k: 'wait' });
     const wait = setTimeout(() => {
       const p = { ...team(), name: localMe().name, rating: book.rating };
       m = P.create(p, P.makeBot(p, book.rating));
@@ -138,5 +152,5 @@ DM.net = (() => {
   const ping = () => { if (online) post('ping').catch(() => {}); };
 
   // Giá và số Trứng Bí Ẩn còn lại hôm nay, do máy chủ cho biết.
-  return { egg: () => egg || { price: A.EGG_PRICE, left: 0, day: 0, next: null }, login, send, ping, acct, team, op, market, gainExp, fight, board, me: () => mine, online: () => online };
+  return { egg: () => egg || { price: A.EGG_PRICE, left: 0, day: 0, next: null }, login, send, ping, acct, team, op, market, gainExp, fight, board, me: () => mine, online: () => online, why: () => why };
 })();
